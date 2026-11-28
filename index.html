@@ -541,8 +541,7 @@ function doMic(btn,card){
     const r=scoreOf(it,alts);record(it.k,r.s);
     const c=cls(r.s)||'bad',pct=Math.round(r.s*100);
     let h='<b>Mức đúng '+pct+'%.</b> '+(c==='ok'?'Chuẩn rồi!':c==='near'?'Gần đúng rồi. Nghe chậm một lần nữa rồi nói lại.':'Chưa đúng. Mở Cách đọc, nói chậm và rõ âm cuối.');
-    if(r.mk){const ws=it.w.split(/\s+/);h+='<div class="mk">'+ws.map((w,i)=>'<span class="'+(r.mk[i]?'y':'n')+'">'+esc(w)+'</span>').join('')+'</div>';
-      if(r.mk.includes(false))h+='<div class="muted">Từ gạch đỏ là từ máy chưa nghe ra, luyện riêng từ đó rồi nói lại cả câu.</div>'}
+    if(r.mk){h+=mkHTML(it.w,r.mk,r.heard)}
     h+='<div class="muted">Máy nghe được: “'+esc(r.heard)+'”</div>';
     showFb(card,c,h);
     if(r.mk){const ws=it.w.split(/\s+/);r.mk.forEach((ok,i)=>{if(!ok)missAdd(norm(ws[i]))});save()}else if(it.kind==='w'&&r.s<0.6&&!it.hide&&!it.test)missAdd(norm(it.w));
@@ -1159,6 +1158,87 @@ document.addEventListener('click',e=>{
   else if(a==='rBack'){stopListen();if(RV.i===null)show('ipa');else{RV.i=null;renderRule()}window.scrollTo(0,0)}
 });
 
+/* ================= LUYỆN TỪNG TỪ TRONG CÂU =================
+   Sau khi nói một câu: mỗi từ có màu (xanh đúng, vàng gần đúng, đỏ chưa nghe ra).
+   Bấm vào bất kỳ từ nào trong câu để mở bảng luyện riêng từ đó. */
+const wNorm=w=>String(w).replace(/^[^A-Za-z']+|[^A-Za-z']+$/g,'').toLowerCase();
+function mkHTML(text,mk,heard){
+  const ws=text.split(/\s+/),T0=ws.map(norm),H=norm(heard||'').split(' ').filter(Boolean),m=T0.length,n=H.length;
+  const eq=(a,b)=>a===b||(a.length>2&&sim(a,b)>=0.75);
+  const dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)dp[i][j]=eq(T0[i],H[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const at=new Array(m).fill(-1),used=new Array(n).fill(false);let i=0,j=0;
+  while(i<m&&j<n){if(eq(T0[i],H[j])){at[i]=j;used[j]=true;i++;j++}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++}
+  const lv=ws.map((w,k)=>{if(!T0[k])return 'y';if(at[k]>=0)return H[at[k]]===T0[k]?'y':'m';
+    let lo=-1,hi=n;for(let p=k-1;p>=0;p--)if(at[p]>=0){lo=at[p];break}for(let p=k+1;p<m;p++)if(at[p]>=0){hi=at[p];break}
+    let b=0;for(let q=lo+1;q<hi;q++)if(!used[q]){const v=sim(T0[k],H[q]);if(v>b)b=v}return b>=0.5?'m':'n'});
+  const bad=lv.filter(x=>x!=='y').length;
+  return '<div class="mk">'+ws.map((w,i)=>`<button class="wk ${lv[i]}" data-a="wfix" data-w="${esc(w)}">${esc(w)}</button>`).join('')+'</div>'+
+   `<div class="wlegend"><span class="y">đúng</span><span class="m">gần đúng</span><span class="n">chưa đúng</span></div>`+
+   (bad?`<div class="muted">Bấm vào từ màu vàng hoặc đỏ để xem cách đọc và luyện riêng từ đó, rồi nói lại cả câu.</div>`:'<div class="muted">Bấm vào từ bất kỳ để xem cách đọc chi tiết.</div>');
+}
+(function(){const st=document.createElement('style');st.textContent=`
+.mk .wk{display:inline-block;margin:3px 4px 0 0;padding:2px 8px;border-radius:8px;font:inherit;font-weight:700;border:1.5px solid transparent;min-height:34px}
+.mk .wk.y{background:color-mix(in srgb,var(--ok) 20%,transparent);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.mk .wk.m{background:color-mix(in srgb,var(--near) 26%,transparent);border-color:var(--near)}
+.mk .wk.n{background:color-mix(in srgb,var(--bad) 20%,transparent);border-color:var(--bad);text-decoration:underline wavy var(--bad)}
+.mk .wk.fixed::after{content:" ✓"}
+.wlegend{display:flex;gap:12px;font-size:13px;margin:6px 0 2px}.wlegend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.wlegend .y::before{background:var(--ok)}.wlegend .m::before{background:var(--near)}.wlegend .n::before{background:var(--bad)}
+.tk{cursor:pointer;border-radius:6px}.tk:active{background:var(--soft)}
+#wsheet{position:fixed;inset:0;z-index:20;display:none}#wsheet.show{display:block}
+#wsheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#wsheet .sh{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+#wsheet .grab{width:44px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 10px}
+#wsheet .snd{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:8px 0}
+#wsheet .snd h3{margin:0 0 4px;font-size:18px}
+`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='wsheet';d.innerHTML='<div class="bd" data-a="wclose"></div><div class="sh" role="dialog" aria-label="Luyện từ"></div>';document.body.appendChild(d);
+})();
+
+const SYMS=[];SOUNDS.forEach((g,gi)=>g[2].forEach((s,si)=>SYMS.push({sym:s[0],g:gi,i:si,kind:g[0],s})));
+const SYMORD=SYMS.map(x=>x.sym).sort((a,b)=>b.length-a.length);
+const HARD=['θ','ð','ʃ','ʒ','tʃ','dʒ','r','z','v','æ','ɜː','əʊ','iː','ɪ','eɪ','aɪ','l','n','ŋ','s','w','j','ʌ','ɒ','ɔː','uː','ʊ','ɑː','e','eə','ɪə','ʊə','ɔɪ','aʊ','p','t','k','b','d','ɡ','f','m','h','ə'];
+const VOWS=new Set(SYMS.filter(x=>!/Phụ âm/.test(x.kind)).map(x=>x.sym).concat(['i','u']));
+function phones(ip){const out=[];let s=String(ip||'').replace(/[ˈˌ.\s↗↘]/g,'');while(s){const m=SYMORD.find(y=>s.startsWith(y))||(s.startsWith('i')||s.startsWith('u')?s[0]:null);if(m){out.push(m);s=s.slice(m.length)}else s=s.slice(1)}return out}
+let WS=null;
+function openWord(raw,btn){
+  const w=wNorm(raw);if(!w)return;
+  const k='w:'+w;if(!ITEMS[k])ITEMS[k]={k,w,p:WIPA[w]||'',vn:'',kind:'w'};else if(!ITEMS[k].p&&WIPA[w])ITEMS[k].p=WIPA[w];
+  const it=ITEMS[k],ph=phones(it.p);WS={k,btn};
+  const uniq=[...new Set(ph)].filter(x=>SYMS.find(y=>y.sym===x)).sort((a,b)=>HARD.indexOf(a)-HARD.indexOf(b)).slice(0,4);
+  const notes=[];
+  const cons=ph.map((x,i)=>VOWS.has(x)||(x==='j'&&i>0&&!VOWS.has(ph[i-1]))?'V':'C').join('');
+  const sylC=/[^iɪeæɑɒɔʊuʌəɜaoːˈˌ\s][nl]$/.test(it.p||'');
+  if(sylC)notes.push(['Âm tiết không có nguyên âm','Cuối từ này /'+ph[ph.length-1]+'/ tự làm một âm tiết. Lưỡi giữ nguyên chỗ âm trước rồi cho hơi thoát ra, miệng không mở thành “ơ”.',0,6]);
+  if(/^CC/.test(cons))notes.push(['Cụm phụ âm đầu','Hai phụ âm đầu từ ('+ph.slice(0,cons.indexOf('V')).join(' ')+') đọc dính liền trong một hơi, không chèn “ơ” ở giữa.',0,ph[0]==='s'?1:2]);
+  if(sylC){}else if(/CC$/.test(cons))notes.push(['Cụm phụ âm cuối','Các phụ âm cuối ('+ph.slice(cons.lastIndexOf('V')+1).join(' ')+') đọc liền trong cùng một nhịp, không thêm “ơ”, không bỏ âm nào.',0,/CCC$/.test(cons)?5:4]);
+  else if(/C$/.test(cons)&&!/[lnmŋ]$/.test(ph[ph.length-1]))notes.push(['Âm cuối /'+ph[ph.length-1]+'/','Đưa môi, lưỡi về đúng chỗ của âm cuối rồi thả hơi thật nhẹ. Không nuốt mất, cũng không thêm “ơ”.',0,3]);
+  const show=uniq.slice(0,Math.max(2,4-notes.length));const syl=it.p?sylOf(it.p):0;
+  const box=document.querySelector('#wsheet .sh');
+  box.innerHTML=`<div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:center"><span class="muted">Luyện riêng từ trong câu${syl?' · '+syl+' âm tiết':''}</span><button class="ghost" data-a="wclose">Đóng ✕</button></div>
+  ${pc(k)}
+  ${it.p?'':'<p class="muted">Từ này chưa có phiên âm trong app, chị nghe mẫu và bấm Nói để luyện.</p>'}
+  ${notes.length||uniq.length?'<h2 style="margin-top:14px">Chú ý khi đọc từ này</h2>':''}
+  ${notes.map(n=>`<div class="snd"><h3>${esc(n[0])}</h3><div>${esc(n[1])}</div><button class="ib" style="margin-top:8px" data-a="wrule" data-i="${n[3]}">Mở bài luyện</button></div>`).join('')}
+  ${show.map(sy=>{const x=SYMS.find(y=>y.sym===sy),kh=KH[sy];return `<div class="snd"><h3>Âm /${esc(sy)}/ <span class="muted" style="font-weight:400">${esc(x.kind)}</span></h3><div>${esc(x.s[1])}</div>
+    ${kh?`<div class="muted" style="margin-top:4px">Môi: ${esc(kh[0])} · Lưỡi: ${esc(kh[1])} · Hơi: ${esc(kh[2])} · Rung cổ: ${esc(kh[3])}</div>`:''}
+    <div style="margin-top:4px"><b>Hay sai:</b> ${esc(x.s[2])}</div><button class="ib" style="margin-top:8px" data-a="wsnd" data-g="${x.g}" data-i="${x.i}">Luyện âm /${esc(sy)}/</button></div>`}).join('')}`;
+  document.getElementById('wsheet').classList.add('show');
+  box.querySelectorAll('.pc.mini').forEach(x=>x.remove());
+  const g=box.querySelector('.guide');if(g)g.hidden=false;box.scrollTop=0;speak(it.w,0.8);
+}
+function closeWord(){stopListen();document.getElementById('wsheet').classList.remove('show');WS=null}
+{const _rec=record;record=function(k,s){_rec(k,s);if(WS&&k===WS.k&&s>=T()&&WS.btn){WS.btn.classList.remove('n','m');WS.btn.classList.add('y','fixed')}}}
+document.addEventListener('click',e=>{
+  const tk=e.target.closest('.tk');if(tk&&!e.target.closest('#wsheet')){const b=tk.querySelector('b');if(b){openWord(b.textContent,null);return}}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='wfix')openWord(b.dataset.w,b);
+  else if(a==='wclose')closeWord();
+  else if(a==='wsnd'){closeWord();RV={m:'snd',g:+b.dataset.g,i:+b.dataset.i};show('rule')}
+  else if(a==='wrule'){closeWord();RV={m:'rule',g:0,i:+b.dataset.i};show('rule')}
+});
+
 /* ================= HỘI THOẠI TÌNH HUỐNG =================
    App đóng vai người đối diện, chị trả lời bằng giọng nói theo gợi ý.
    Không dùng AI hay máy chủ riêng: kịch bản soạn sẵn, chấm bằng bộ nhận giọng của Chrome. */
@@ -1343,7 +1423,7 @@ function tkMic(btn){
     }else{
       TK.best=best.k;
       const ws=o[0].split(/\s+/);let h='<b>Mức đúng '+pct+'%.</b> '+(best.s>=0.55?'Gần được rồi, nói lại rõ hơn nhé.':'Máy chưa nghe ra. Bấm vào câu để nghe mẫu rồi nói lại.');
-      if(best.r&&best.r.mk)h+='<div class="mk">'+ws.map((w,i)=>'<span class="'+(best.r.mk[i]?'y':'n')+'">'+esc(w)+'</span>').join('')+'</div><div class="muted">Máy nghe được: <i>'+esc(best.r.heard)+'</i></div>';
+      if(best.r&&best.r.mk)h+=mkHTML(o[0],best.r.mk,best.r.heard)+'<div class="muted">Máy nghe được: <i>'+esc(best.r.heard)+'</i></div>';
       showFb(card,best.s>=0.55?'near':'bad',h);
       card.querySelectorAll('.opt').forEach((b,k)=>b.classList.toggle('best',k===best.k));
     }
