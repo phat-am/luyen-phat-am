@@ -856,8 +856,8 @@ function reportHTML(r,it){
         const got=n===syl?m:Math.round(m/(n-1)*(syl-1));const ok=got===k;errAdd('stress',ok);
         h+=meter('Trọng âm',ok?0.9:0.35,ok?`Đúng: chị nhấn vào âm tiết thứ ${k+1}${it.st?' ('+esc(it.st)+')':''}.`:`Có vẻ chị nhấn vào âm tiết thứ ${got+1}, đúng ra phải nhấn âm tiết thứ ${k+1}${it.st?' ('+esc(it.st)+')':''}. Đọc âm tiết đó to hơn, cao hơn và dài hơn.`)}
     }
-    errAdd('extra',!(n>syl+1));
-    if(n>syl+1)h+=meter('Số âm tiết',0.4,`Máy nghe được khoảng ${n} âm tiết, từ này chỉ có ${syl}. Có thể chị đang chèn thêm “ơ” hoặc đọc “ét” ở cuối.`);
+    const xs=n>syl+(it.strict?0:1);errAdd('extra',!xs);
+    if(xs)h+=meter('Số âm tiết',0.4,`Máy nghe được khoảng ${n} nhịp, từ này chỉ có ${syl} âm tiết. Có thể chị đang chèn thêm “ơ” sau phụ âm hoặc đọc “ét” ở cuối. Đọc các phụ âm dính liền trong một hơi rồi ghi lại.`);
     else h+=meter('Số âm tiết',0.9,`Khớp với từ (${syl} âm tiết).`);
   }else{
     const words=it.w.replace(/[^A-Za-z' ?]/g,' ').trim().split(/\s+/),q=/\?\s*$/.test(it.w),rise=q&&AUX.includes((words[0]||'').toLowerCase());
@@ -971,6 +971,194 @@ try{
 }catch(e){}
 function noteFrame(){const n=document.getElementById('frameNote');n.hidden=false;
   n.innerHTML='Nếu bấm Nói mà máy không nghe được: mở trang này bằng <b>Chrome</b> trên điện thoại (bấm nút chia sẻ hoặc ⋮ rồi chọn Mở trong trình duyệt).'}
+/* ================= QUY LUẬT PHÁT ÂM + 44 ÂM =================
+   Nội dung tự soạn bằng tiếng Việt; phiên âm Anh-Anh theo quy ước của Oxford Learner's Dictionaries,
+   bảng 44 âm theo British Council. Mỗi ví dụ dùng thẻ luyện có sẵn: Nghe, Chậm, Ghi âm, So sánh, Nói. */
+const SOUNDS=[
+['Nguyên âm ngắn','Đọc ngắn, dứt khoát.',[
+ ['ɪ','Môi thả lỏng, miệng hé hơn /iː/, đọc ngắn và gọn, nghe giữa “i” và “ê”.','Kéo dài thành /iː/, nên ship nghe như sheep.',[['ship','ʃɪp','con tàu'],['sit','sɪt','ngồi'],['quick','kwɪk','nhanh'],['minute','ˈmɪnɪt','phút']]],
+ ['e','Miệng mở vừa, môi hơi kéo sang hai bên, giống “e” tiếng Việt nhưng ngắn.','Lẫn với /æ/: bed và bad nghe như nhau.',[['bed','bed','giường'],['ten','ten','mười'],['check','tʃek','kiểm tra'],['said','sed','đã nói']]],
+ ['æ','Há miệng rộng, hạ hàm dưới, lưỡi thấp ở phía trước. Âm nằm giữa “e” và “a”.','Đọc thành “e” hoặc “a” tiếng Việt.',[['cat','kæt','con mèo'],['bag','bæɡ','cái túi'],['plan','plæn','kế hoạch'],['manager','ˈmænɪdʒə','người quản lý']]],
+ ['ʌ','Miệng mở vừa, lưỡi ở giữa, thả lỏng. Nghe như “ă” ngắn.','Đọc thành “a” dài hoặc “ơ”.',[['cup','kʌp','cái cốc'],['run','rʌn','chạy'],['money','ˈmʌni','tiền'],['budget','ˈbʌdʒɪt','ngân sách']]],
+ ['ɒ','Há miệng, môi hơi tròn, lưỡi thấp và lùi về sau. Như “o” ngắn tiếng Việt.','Đọc thành “ô” hoặc kéo dài thành /ɔː/.',[['hot','hɒt','nóng'],['stop','stɒp','dừng'],['job','dʒɒb','công việc'],['product','ˈprɒdʌkt','sản phẩm']]],
+ ['ʊ','Môi tròn nhẹ, hơi chu, lưỡi nâng ở phía sau, đọc ngắn và lỏng.','Kéo dài thành /uː/: full nghe như fool.',[['good','ɡʊd','tốt'],['book','bʊk','quyển sách'],['put','pʊt','đặt'],['should','ʃʊd','nên']]],
+ ['ə','Môi, lưỡi, hàm đều thả lỏng hoàn toàn. Âm “ơ” rất nhẹ và nhanh, chỉ có ở âm tiết không nhấn. Đây là âm xuất hiện nhiều nhất trong tiếng Anh.','Đọc rõ từng nguyên âm theo chữ viết, ví dụ banana đọc “ba-na-na”.',[['about','əˈbaʊt','về'],['banana','bəˈnɑːnə','quả chuối'],['problem','ˈprɒbləm','vấn đề'],['supply','səˈplaɪ','cung cấp']]]]],
+['Nguyên âm dài','Có dấu ː: kéo dài gần gấp đôi âm ngắn.',[
+ ['iː','Môi kéo căng sang hai bên như đang cười, lưỡi nâng cao ở phía trước, kéo dài hơi.','Đọc ngắn như “i” tiếng Việt, nên sheep nghe như ship.',[['sheep','ʃiːp','con cừu'],['meet','miːt','gặp'],['team','tiːm','nhóm'],['machine','məˈʃiːn','máy móc']]],
+ ['ɑː','Há miệng rộng, lưỡi thấp và lùi sâu, kéo dài “a” từ họng. Giọng Anh-Anh không đọc chữ r sau âm này.','Đọc ngắn, hoặc cong lưỡi đọc thêm r kiểu Mỹ.',[['car','kɑː','xe ô tô'],['start','stɑːt','bắt đầu'],['father','ˈfɑːðə','bố'],['half','hɑːf','một nửa']]],
+ ['ɔː','Môi tròn và đẩy ra trước, lưỡi lùi về sau, kéo dài “o”.','Đọc ngắn như /ɒ/ hoặc thêm r ở cuối.',[['four','fɔː','bốn'],['walk','wɔːk','đi bộ'],['water','ˈwɔːtə','nước'],['order','ˈɔːdə','đơn hàng']]],
+ ['uː','Môi chu tròn và nhỏ, lưỡi nâng cao phía sau, kéo dài.','Đọc ngắn: food thành “phút”.',[['food','fuːd','thức ăn'],['blue','bluː','màu xanh'],['school','skuːl','trường học'],['move','muːv','di chuyển']]],
+ ['ɜː','Môi thả lỏng hơi dẹt, lưỡi ở giữa, kéo dài “ơ”. Không cong lưỡi.','Đọc “ơ” ngắn hoặc thêm r kiểu Mỹ.',[['bird','bɜːd','con chim'],['work','wɜːk','làm việc'],['first','fɜːst','đầu tiên'],['learn','lɜːn','học']]]]],
+['Nguyên âm đôi','Hai âm lướt liền thành một, âm đầu rõ hơn âm sau.',[
+ ['eɪ','Bắt đầu từ /e/ rồi lướt nhanh lên /ɪ/, như “ây”.','Đọc thành “ê” một âm: late thành “lết”.',[['day','deɪ','ngày'],['make','meɪk','làm'],['rain','reɪn','mưa'],['safety','ˈseɪfti','an toàn']]],
+ ['aɪ','Bắt đầu há rộng như “a” rồi lướt lên /ɪ/, như “ai”.','Bỏ phần lướt, hoặc nuốt phụ âm cuối phía sau: time thành “tai”.',[['time','taɪm','thời gian'],['my','maɪ','của tôi'],['light','laɪt','ánh sáng'],['supplier','səˈplaɪə','nhà cung cấp']]],
+ ['ɔɪ','Từ “o” tròn môi lướt sang /ɪ/, như “oi”.','Ít lỗi. Chú ý đọc rõ phụ âm cuối: oil, noise.',[['boy','bɔɪ','cậu bé'],['oil','ɔɪl','dầu'],['noise','nɔɪz','tiếng ồn'],['avoid','əˈvɔɪd','tránh']]],
+ ['aʊ','Từ “a” há rộng lướt sang /ʊ/ tròn môi, như “ao”.','Đọc thành “ô”, hoặc kéo “ao” quá dài.',[['now','naʊ','bây giờ'],['out','aʊt','ra ngoài'],['down','daʊn','xuống'],['amount','əˈmaʊnt','số lượng']]],
+ ['əʊ','Bắt đầu bằng “ơ” thả lỏng rồi lướt sang /ʊ/ tròn môi, như “âu”. Giọng Anh-Anh không đọc thành “ô”.','Đọc thành “ô” một âm: go thành “gô”.',[['go','ɡəʊ','đi'],['home','həʊm','nhà'],['phone','fəʊn','điện thoại'],['slow','sləʊ','chậm']]],
+ ['ɪə','Từ /ɪ/ lướt về /ə/, như “ia”.','Đọc thành “i” hoặc thêm r ở cuối.',[['near','nɪə','gần'],['here','hɪə','ở đây'],['idea','aɪˈdɪə','ý tưởng'],['engineer','ˌendʒɪˈnɪə','kỹ sư']]],
+ ['eə','Từ /e/ lướt về /ə/, như “e-ơ”. Không đọc r.','Đọc “e” rồi cong lưỡi thêm r.',[['hair','heə','tóc'],['where','weə','ở đâu'],['share','ʃeə','chia sẻ'],['repair','rɪˈpeə','sửa chữa']]],
+ ['ʊə','Từ /ʊ/ lướt về /ə/, như “u-ơ”. Nhiều người Anh trẻ đọc thành /ɔː/, cả hai đều đúng.','Đọc thành “ua” tiếng Việt.',[['pure','pjʊə','tinh khiết'],['tour','tʊə','chuyến tham quan'],['during','ˈdjʊərɪŋ','trong suốt'],['sure','ʃʊə','chắc chắn']]]]],
+['Phụ âm vô thanh','Không rung cổ họng (đặt tay lên cổ, không thấy rung). Âm bật thì có luồng hơi mạnh.',[
+ ['p','Mím hai môi, giữ hơi rồi bật mạnh ra. Đặt tay trước miệng sẽ thấy hơi. Cuối từ vẫn khép môi rõ.','Bật không đủ hơi nên nghe như “b”, hoặc nuốt /p/ ở cuối từ.',[['pen','pen','cái bút'],['paper','ˈpeɪpə','giấy'],['stop','stɒp','dừng'],['keep','kiːp','giữ']]],
+ ['t','Đầu lưỡi chạm lợi trên (phần gồ sau răng cửa trên), bật hơi mạnh. Khác “t” tiếng Việt là đầu lưỡi chạm răng.','Nuốt /t/ cuối từ (late thành “lây”), hoặc đọc như “th” tiếng Việt.',[['tea','tiː','trà'],['time','taɪm','thời gian'],['late','leɪt','muộn'],['target','ˈtɑːɡɪt','mục tiêu']]],
+ ['k','Cuống lưỡi chạm vòm mềm phía sau, bật hơi mạnh.','Nuốt /k/ cuối từ: check thành “che”.',[['key','kiː','chìa khoá'],['check','tʃek','kiểm tra'],['quality','ˈkwɒləti','chất lượng'],['work','wɜːk','làm việc']]],
+ ['f','Răng cửa trên chạm nhẹ môi dưới, thổi hơi ra liên tục.','Bỏ /f/ ở cuối từ: safe thành “sây”.',[['five','faɪv','năm'],['phone','fəʊn','điện thoại'],['safe','seɪf','an toàn'],['enough','ɪˈnʌf','đủ']]],
+ ['θ','Đặt đầu lưỡi giữa hai hàm răng, hơi thè ra, thổi hơi qua khe.','Đọc thành “th” tiếng Việt, hoặc thành /s/, /f/.',[['think','θɪŋk','nghĩ'],['three','θriː','ba'],['month','mʌnθ','tháng'],['method','ˈmeθəd','phương pháp']]],
+ ['s','Đầu lưỡi gần lợi trên, hai hàm răng gần khít, thổi hơi rít như tiếng rắn. Cuối từ phải nghe rõ tiếng “xì”.','Bỏ /s/ cuối (cats thành “két”), hoặc đọc thành /ʃ/.',[['see','siː','nhìn'],['city','ˈsɪti','thành phố'],['cost','kɒst','chi phí'],['bus','bʌs','xe buýt']]],
+ ['ʃ','Môi chu tròn đẩy ra, lưỡi lùi hơn /s/, thổi hơi như tiếng “suỵt”.','Đọc thành “s” tiếng Việt: ship thành “síp”.',[['ship','ʃɪp','con tàu'],['shift','ʃɪft','ca làm'],['machine','məˈʃiːn','máy móc'],['station','ˈsteɪʃn','trạm']]],
+ ['tʃ','Môi hơi chu, đầu lưỡi chạm lợi trên rồi bật ra thành tiếng “sh”. Mạnh hơn “ch” tiếng Việt.','Đọc thành “ch” tiếng Việt nhẹ, hoặc nuốt ở cuối từ: watch.',[['check','tʃek','kiểm tra'],['chair','tʃeə','cái ghế'],['watch','wɒtʃ','xem'],['future','ˈfjuːtʃə','tương lai']]],
+ ['h','Thở hơi nhẹ ra từ họng, miệng mở sẵn theo nguyên âm phía sau.','Đọc nặng như “h” tiếng Việt, hoặc đọc cả chữ h câm như trong hour.',[['hot','hɒt','nóng'],['help','help','giúp đỡ'],['behind','bɪˈhaɪnd','phía sau'],['who','huː','ai']]]]],
+['Phụ âm hữu thanh','Rung cổ họng khi phát âm. Cặp với âm vô thanh cùng khẩu hình.',[
+ ['b','Mím hai môi như /p/ nhưng rung cổ họng, không bật hơi mạnh.','Bỏ /b/ ở cuối từ: job thành “jo”.',[['bad','bæd','tệ'],['job','dʒɒb','công việc'],['number','ˈnʌmbə','con số'],['rubber','ˈrʌbə','cao su']]],
+ ['d','Đầu lưỡi chạm lợi trên như /t/, có rung. Khác “đ” tiếng Việt.','Đọc thành “đ”, hoặc nuốt ở cuối từ: need thành “ni”.',[['day','deɪ','ngày'],['need','niːd','cần'],['order','ˈɔːdə','đơn hàng'],['did','dɪd','đã làm']]],
+ ['ɡ','Cuống lưỡi chạm vòm mềm như /k/, có rung.','Bỏ /ɡ/ ở cuối từ: bag thành “be”.',[['go','ɡəʊ','đi'],['bag','bæɡ','cái túi'],['goal','ɡəʊl','mục tiêu'],['again','əˈɡen','lại']]],
+ ['v','Răng trên chạm môi dưới như /f/ nhưng rung cổ họng.','Đọc thành /w/ hoặc /b/, hoặc bỏ /v/ cuối từ: have, five.',[['very','ˈveri','rất'],['have','hæv','có'],['five','faɪv','năm'],['deliver','dɪˈlɪvə','giao hàng']]],
+ ['ð','Lưỡi giữa hai hàm răng như /θ/ nhưng rung cổ họng.','Đọc thành “đ” hoặc “d”.',[['this','ðɪs','cái này'],['they','ðeɪ','họ'],['mother','ˈmʌðə','mẹ'],['together','təˈɡeðə','cùng nhau']]],
+ ['z','Như /s/ nhưng rung cổ họng, nghe như tiếng ong vo ve.','Đọc thành /s/, hoặc thành “d” giọng Bắc.',[['zoo','zuː','sở thú'],['zero','ˈzɪərəʊ','số không'],['easy','ˈiːzi','dễ'],['size','saɪz','kích cỡ']]],
+ ['ʒ','Môi chu như /ʃ/ nhưng rung cổ họng, giống “gi” kéo nhẹ.','Đọc thành “d” hoặc “s”.',[['vision','ˈvɪʒn','tầm nhìn'],['usually','ˈjuːʒuəli','thường thường'],['measure','ˈmeʒə','đo'],['decision','dɪˈsɪʒn','quyết định']]],
+ ['dʒ','Như /tʃ/ nhưng rung cổ họng.','Đọc thành “gi” hoặc “d” tiếng Việt, hoặc bỏ ở cuối từ: change.',[['job','dʒɒb','công việc'],['jam','dʒæm','ùn tắc'],['change','tʃeɪndʒ','thay đổi'],['manager','ˈmænɪdʒə','người quản lý']]],
+ ['m','Mím môi, hơi đi ra đằng mũi. Cuối từ phải giữ môi khép.','Ít lỗi. Nhớ khép môi ở cuối từ: team.',[['make','meɪk','làm'],['team','tiːm','nhóm'],['time','taɪm','thời gian'],['summer','ˈsʌmə','mùa hè']]],
+ ['n','Đầu lưỡi chạm lợi trên, hơi đi ra mũi.','Lẫn /n/ với /l/: night và light.',[['no','nəʊ','không'],['night','naɪt','đêm'],['plan','plæn','kế hoạch'],['nine','naɪn','chín']]],
+ ['ŋ','Cuống lưỡi chạm vòm mềm, hơi ra mũi, như “ng” tiếng Việt. Không bật thêm /ɡ/ phía sau.','Thêm /k/ hoặc /ɡ/ sau âm: sing thành “sinh-gơ”.',[['sing','sɪŋ','hát'],['long','lɒŋ','dài'],['meeting','ˈmiːtɪŋ','cuộc họp'],['think','θɪŋk','nghĩ']]],
+ ['l','Đầu lưỡi chạm lợi trên, hơi đi ra hai bên lưỡi. Ở cuối từ, cuống lưỡi nâng lên nên nghe hơi giống “âu”.','Bỏ /l/ cuối từ (school thành “sku”), hoặc lẫn với /n/.',[['light','laɪt','ánh sáng'],['line','laɪn','dây chuyền'],['school','skuːl','trường học'],['level','ˈlevl','mức độ']]],
+ ['r','Cong đầu lưỡi lên gần lợi trên nhưng không chạm, môi hơi tròn, không rung lưỡi. Giọng Anh-Anh chỉ đọc r khi sau nó là nguyên âm.','Đọc thành “r” rung tiếng Việt hoặc thành “z”; đọc cả r cuối từ.',[['red','red','màu đỏ'],['right','raɪt','đúng'],['very','ˈveri','rất'],['problem','ˈprɒbləm','vấn đề']]],
+ ['w','Chu môi tròn nhỏ như /uː/ rồi mở nhanh sang nguyên âm sau.','Đọc thành /v/: wine thành vine.',[['we','wiː','chúng tôi'],['work','wɜːk','làm việc'],['wait','weɪt','chờ'],['quality','ˈkwɒləti','chất lượng']]],
+ ['j','Lưỡi nâng gần vòm cứng như /iː/ rồi lướt sang nguyên âm sau, như “d” rất nhẹ trong “dê” giọng Nam.','Đọc thành “d” hoặc “gi” giọng Bắc.',[['yes','jes','vâng'],['year','jɪə','năm'],['use','juːz','sử dụng'],['new','njuː','mới']]]]]
+];
+
+const RULES=[
+['Trọng âm: xác định trước khi đọc','Cách học theo quy luật: tìm âm tiết nhấn trước, vì nguyên âm được nhấn đọc rõ, nguyên âm không nhấn thường đọc nhẹ thành /ə/ hoặc /ɪ/.',[
+ ['Từ 2 âm tiết: danh từ, tính từ nhấn đầu; động từ nhấn sau','Phần lớn danh từ và tính từ hai âm tiết nhấn âm tiết thứ nhất. Phần lớn động từ hai âm tiết nhấn âm tiết thứ hai.','Ngoại lệ hay gặp: hotel, machine, police nhấn âm sau dù là danh từ.',[['table','ˈteɪbl','cái bàn'],['happy','ˈhæpi','vui'],['office','ˈɒfɪs','văn phòng'],['begin','bɪˈɡɪn','bắt đầu'],['repair','rɪˈpeə','sửa chữa'],['decide','dɪˈsaɪd','quyết định']]],
+ ['Cùng một từ: danh từ nhấn trước, động từ nhấn sau','Nhiều từ vừa là danh từ vừa là động từ. Đọc nhấn âm đầu là danh từ, nhấn âm sau là động từ. Nguyên âm không nhấn đọc nhẹ đi.','Luyện theo cặp, đọc cả “a/an” hoặc “to” phía trước để giọng mẫu nhấn đúng.',[['a record','ə ˈrekɔːd','bản ghi (danh từ)'],['to record','tə rɪˈkɔːd','ghi lại (động từ)'],['an export','ən ˈekspɔːt','hàng xuất khẩu'],['to export','tu ɪkˈspɔːt','xuất khẩu'],['an increase','ən ˈɪŋkriːs','sự tăng'],['to increase','tu ɪnˈkriːs','tăng']]],
+ ['Đuôi -tion, -sion, -ic, -ical, -ian, -ial: nhấn ngay trước đuôi','Với các đuôi này, âm tiết đứng ngay trước đuôi được nhấn, dù từ dài đến đâu.','Ngoại lệ: television nhấn đầu, politics, Catholic nhấn đầu.',[['production','prəˈdʌkʃn','sản xuất'],['information','ˌɪnfəˈmeɪʃn','thông tin'],['economic','ˌiːkəˈnɒmɪk','kinh tế'],['technical','ˈteknɪkl','kỹ thuật'],['technician','tekˈnɪʃn','kỹ thuật viên'],['official','əˈfɪʃl','chính thức']]],
+ ['Đuôi -ity, -graphy, -logy, -meter: nhấn âm thứ ba từ cuối đếm lên','Đếm ngược từ cuối từ, âm tiết thứ ba được nhấn. Thêm các đuôi này làm trọng âm của từ gốc dịch chuyển.','So sánh: photograph nhấn đầu, photography nhấn âm thứ hai.',[['ability','əˈbɪləti','khả năng'],['electricity','ɪˌlekˈtrɪsəti','điện'],['photography','fəˈtɒɡrəfi','nhiếp ảnh'],['technology','tekˈnɒlədʒi','công nghệ'],['thermometer','θəˈmɒmɪtə','nhiệt kế'],['photograph','ˈfəʊtəɡrɑːf','bức ảnh']]],
+ ['Đuôi tự mang trọng âm: -ee, -eer, -ese, -ique, -oon','Các đuôi này luôn được nhấn.','Những từ này thường là từ mượn hoặc chỉ người.',[['employee','ɪmˌplɔɪˈiː','nhân viên'],['trainee','ˌtreɪˈniː','thực tập sinh'],['engineer','ˌendʒɪˈnɪə','kỹ sư'],['Vietnamese','ˌvjetnəˈmiːz','tiếng Việt'],['unique','juˈniːk','độc nhất'],['afternoon','ˌɑːftəˈnuːn','buổi chiều']]],
+ ['Đuôi không đổi trọng âm: -ful, -less, -ness, -ment, -er, -ly, -able','Thêm các đuôi này, trọng âm giữ nguyên như từ gốc. Đuôi được đọc nhẹ.','Ví dụ manage và management đều nhấn âm đầu.',[['careful','ˈkeəfl','cẩn thận'],['management','ˈmænɪdʒmənt','sự quản lý'],['employment','ɪmˈplɔɪmənt','việc làm'],['quickly','ˈkwɪkli','nhanh chóng'],['happiness','ˈhæpinəs','hạnh phúc'],['comfortable','ˈkʌmftəbl','thoải mái']]],
+ ['Danh từ ghép: nhấn từ đầu','Hai từ ghép lại thành một danh từ thì từ đầu được nhấn mạnh hơn.','Tính từ + danh từ thường thì nhấn danh từ: a black board (tấm ván đen) khác a blackboard (bảng đen).',[['workshop','ˈwɜːkʃɒp','xưởng'],['forklift','ˈfɔːklɪft','xe nâng'],['deadline','ˈdedlaɪn','hạn chót'],['power cut','ˈpaʊə kʌt','mất điện'],['car park','ˈkɑː pɑːk','bãi đỗ xe'],['raw material','ˌrɔː məˈtɪəriəl','nguyên liệu thô']]]]],
+['Đọc nguyên âm theo trọng âm và chữ phía sau','Một chữ nguyên âm (a, e, i, o, u) có thể đọc nhiều cách. Nhìn vào trọng âm và các chữ đứng sau để đoán.',[
+ ['Chữ e câm cuối từ: nguyên âm đọc theo tên chữ cái','Nguyên âm + 1 phụ âm + e cuối từ: chữ e không đọc, nguyên âm phía trước đọc theo tên chữ cái. a → /eɪ/, i → /aɪ/, o → /əʊ/, u → /juː/, e → /iː/. Không có e thì đọc ngắn.','Ngoại lệ phải nhớ: have /hæv/, give /ɡɪv/, come /kʌm/, love /lʌv/, done /dʌn/.',[['plan','plæn','kế hoạch'],['plane','pleɪn','máy bay'],['bit','bɪt','một chút'],['bite','baɪt','cắn'],['hop','hɒp','nhảy lò cò'],['hope','həʊp','hy vọng'],['cut','kʌt','cắt'],['cute','kjuːt','dễ thương']]],
+ ['Nguyên âm nhấn + 1 phụ âm + nguyên âm: đọc dài','Khi nguyên âm được nhấn, theo sau là một phụ âm rồi đến nguyên âm khác, nó thường đọc theo tên chữ cái (âm dài hoặc âm đôi).','Có ngoại lệ (very, city, money), nhưng quy luật đúng với rất nhiều từ.',[['paper','ˈpeɪpə','giấy'],['later','ˈleɪtə','sau đó'],['final','ˈfaɪnl','cuối cùng'],['total','ˈtəʊtl','tổng'],['student','ˈstjuːdnt','sinh viên'],['even','ˈiːvn','thậm chí']]],
+ ['Nguyên âm nhấn + 2 phụ âm: đọc ngắn','Hai phụ âm (hoặc ck, tch, dge) đứng sau giữ nguyên âm ở dạng ngắn. Đây là lý do phải gấp đôi phụ âm khi thêm -ing, -er.','So sánh: hoping /ˈhəʊpɪŋ/ và hopping /ˈhɒpɪŋ/, diner và dinner.',[['dinner','ˈdɪnə','bữa tối'],['diner','ˈdaɪnə','thực khách'],['letter','ˈletə','lá thư'],['bottle','ˈbɒtl','cái chai'],['summer','ˈsʌmə','mùa hè'],['happen','ˈhæpən','xảy ra']]],
+ ['a trước -tion, -sion đọc /eɪ/','Chữ a ngay trước đuôi -tion được nhấn và đọc /eɪ/. Rất nhiều từ công việc theo quy luật này.','Còn i trước -tion đọc /ɪ/: position, condition.',[['station','ˈsteɪʃn','trạm'],['nation','ˈneɪʃn','quốc gia'],['location','ləʊˈkeɪʃn','vị trí'],['operation','ˌɒpəˈreɪʃn','vận hành'],['education','ˌedʒuˈkeɪʃn','giáo dục'],['condition','kənˈdɪʃn','điều kiện']]],
+ ['Âm tiết không nhấn đọc nhẹ thành /ə/','Bất kỳ nguyên âm nào ở âm tiết không nhấn cũng thường bị đọc nhẹ thành “ơ” /ə/. Đọc rõ hết mọi nguyên âm là lỗi phổ biến nhất của người Việt.','Mẹo: đọc mạnh âm nhấn, lướt nhanh phần còn lại.',[['about','əˈbaʊt','về'],['problem','ˈprɒbləm','vấn đề'],['computer','kəmˈpjuːtə','máy tính'],['percent','pəˈsent','phần trăm'],['standard','ˈstændəd','tiêu chuẩn'],['customer','ˈkʌstəmə','khách hàng']]],
+ ['Chữ y cuối từ','Từ một âm tiết: y cuối đọc /aɪ/. Từ nhiều âm tiết: y cuối không nhấn đọc /i/.','Đuôi -ify, -ply nhấn thì vẫn đọc /aɪ/: supply, apply.',[['my','maɪ','của tôi'],['try','traɪ','thử'],['why','waɪ','tại sao'],['happy','ˈhæpi','vui'],['safety','ˈseɪfti','an toàn'],['quality','ˈkwɒləti','chất lượng']]]]],
+['Cặp nguyên âm và nguyên âm + r','Hai chữ nguyên âm đi liền nhau thường tạo một âm cố định.',[
+ ['ee, ea, ie đọc /iː/','Các cặp ee, ea, ie thường đọc /iː/ dài.','ea có khi đọc /e/ ngắn: head, bread, ready; great đọc /eɪ/.',[['meet','miːt','gặp'],['speak','spiːk','nói'],['field','fiːld','cánh đồng'],['clean','kliːn','sạch'],['head','hed','cái đầu'],['ready','ˈredi','sẵn sàng']]],
+ ['ai, ay đọc /eɪ/','ai ở giữa từ, ay ở cuối từ, đều đọc /eɪ/.','Ngoại lệ: said /sed/, says /sez/.',[['rain','reɪn','mưa'],['wait','weɪt','chờ'],['day','deɪ','ngày'],['maintain','meɪnˈteɪn','bảo trì'],['delay','dɪˈleɪ','chậm trễ'],['said','sed','đã nói']]],
+ ['oa, ow đọc /əʊ/; ou, ow đọc /aʊ/','oa luôn là /əʊ/. ow có hai cách: /əʊ/ (slow, low) hoặc /aʊ/ (now, down). ou thường là /aʊ/.','Với ow, phải nghe hoặc tra từ điển để biết cách đọc.',[['road','rəʊd','con đường'],['slow','sləʊ','chậm'],['show','ʃəʊ','cho xem'],['now','naʊ','bây giờ'],['down','daʊn','xuống'],['house','haʊs','ngôi nhà']]],
+ ['oo đọc /uː/ dài hoặc /ʊ/ ngắn','oo thường là /uː/ dài. Trước chữ k (book, look, cook) và trong good, foot, wood là /ʊ/ ngắn.','Đọc sai độ dài làm đổi nghĩa: full và fool.',[['food','fuːd','thức ăn'],['school','skuːl','trường học'],['room','ruːm','phòng'],['book','bʊk','quyển sách'],['look','lʊk','nhìn'],['good','ɡʊd','tốt']]],
+ ['oi, oy đọc /ɔɪ/; igh đọc /aɪ/','oi ở giữa từ, oy ở cuối từ đều đọc /ɔɪ/. Cụm igh đọc /aɪ/, chữ gh câm.','eigh đọc /eɪ/: eight, weight.',[['point','pɔɪnt','điểm'],['boy','bɔɪ','cậu bé'],['employ','ɪmˈplɔɪ','thuê'],['night','naɪt','đêm'],['light','laɪt','ánh sáng'],['eight','eɪt','tám']]],
+ ['Nguyên âm + r: giọng Anh-Anh không đọc r','ar → /ɑː/; or, ore, our → /ɔː/; er, ir, ur được nhấn → /ɜː/; air, are → /eə/; ear, eer → /ɪə/. Chữ r chỉ đọc khi ngay sau nó là nguyên âm.','er không nhấn ở cuối từ đọc /ə/: water, order, manager.',[['car','kɑː','xe ô tô'],['short','ʃɔːt','ngắn'],['first','fɜːst','đầu tiên'],['turn','tɜːn','rẽ'],['share','ʃeə','chia sẻ'],['career','kəˈrɪə','sự nghiệp']]]]],
+['Phụ âm và tổ hợp chữ','Một chữ cái phụ âm có thể đọc nhiều cách tuỳ chữ đi sau nó.',[
+ ['c mềm /s/ và c cứng /k/','c đứng trước e, i, y đọc /s/. Đứng trước a, o, u hoặc phụ âm đọc /k/.','cc trước e, i đọc /ks/: accept, success.',[['cent','sent','xu'],['city','ˈsɪti','thành phố'],['cycle','ˈsaɪkl','chu kỳ'],['cost','kɒst','chi phí'],['clean','kliːn','sạch'],['success','səkˈses','thành công']]],
+ ['g mềm /dʒ/ và g cứng /ɡ/','g trước e, i, y thường đọc /dʒ/. Trước a, o, u đọc /ɡ/. Quy luật này có nhiều ngoại lệ hơn chữ c.','Ngoại lệ đọc /ɡ/: get, give, girl, begin, target.',[['general','ˈdʒenrəl','chung'],['energy','ˈenədʒi','năng lượng'],['change','tʃeɪndʒ','thay đổi'],['gas','ɡæs','khí ga'],['good','ɡʊd','tốt'],['get','ɡet','nhận']]],
+ ['ch đọc /tʃ/, có khi /k/ hoặc /ʃ/','ch thường đọc /tʃ/. Trong từ gốc Hy Lạp (thường liên quan khoa học) đọc /k/. Trong từ gốc Pháp đọc /ʃ/.','schedule giọng Anh-Anh đọc /ˈʃedjuːl/, giọng Mỹ đọc /ˈskedʒuːl/.',[['check','tʃek','kiểm tra'],['chair','tʃeə','cái ghế'],['chemical','ˈkemɪkl','hoá chất'],['school','skuːl','trường học'],['machine','məˈʃiːn','máy móc'],['schedule','ˈʃedjuːl','lịch trình']]],
+ ['th đọc /θ/ hay /ð/','Từ chức năng (the, this, that, they, there, than, with) đọc /ð/ có rung. Danh từ, động từ, số đếm thường đọc /θ/ không rung.','Cả hai đều phải đặt lưỡi giữa răng, không đọc “th” tiếng Việt.',[['the','ðə','(mạo từ)'],['this','ðɪs','cái này'],['they','ðeɪ','họ'],['think','θɪŋk','nghĩ'],['three','θriː','ba'],['month','mʌnθ','tháng']]],
+ ['ph và gh đọc /f/','ph luôn đọc /f/. gh ở cuối từ có khi đọc /f/ (enough, rough, laugh), nhưng thường là câm (night, though).','Không có quy luật chắc chắn cho gh, cần nhớ từng từ.',[['phone','fəʊn','điện thoại'],['graph','ɡrɑːf','biểu đồ'],['photo','ˈfəʊtəʊ','ảnh'],['enough','ɪˈnʌf','đủ'],['rough','rʌf','thô ráp'],['laugh','lɑːf','cười']]],
+ ['Chữ câm: kn, wr, mb, h, l, t, b','kn- (k câm), wr- (w câm), -mb (b câm), một số h đầu từ câm (hour, honest), l câm trong walk, talk, half, should; t câm trong listen, castle; b câm trong debt, doubt.','Từ có chữ h câm dùng “an”: an hour, an honest man.',[['know','nəʊ','biết'],['write','raɪt','viết'],['climb','klaɪm','leo'],['hour','ˈaʊə','giờ'],['walk','wɔːk','đi bộ'],['listen','ˈlɪsn','nghe'],['debt','det','khoản nợ'],['honest','ˈɒnɪst','trung thực']]],
+ ['qu, x, wh','qu đọc /kw/. x đọc /ks/, riêng trước nguyên âm được nhấn thường đọc /ɡz/ (exam, exact). wh đọc /w/, riêng who, whole, whose đọc /h/.','Đừng đọc qu thành “qu” tiếng Việt: quality bắt đầu bằng /kw/.',[['quick','kwɪk','nhanh'],['quality','ˈkwɒləti','chất lượng'],['next','nekst','tiếp theo'],['exam','ɪɡˈzæm','kỳ thi'],['what','wɒt','cái gì'],['who','huː','ai']]],
+ ['Đuôi -tion, -sion, -ture, -sure','-tion đọc /ʃn/. -sion sau nguyên âm đọc /ʒn/, sau phụ âm hoặc ss đọc /ʃn/. -ture đọc /tʃə/. -sure đọc /ʒə/ hoặc /ʃə/.','Không đọc -tion thành “tiên” hay “sần”.',[['production','prəˈdʌkʃn','sản xuất'],['decision','dɪˈsɪʒn','quyết định'],['discussion','dɪˈskʌʃn','thảo luận'],['picture','ˈpɪktʃə','bức tranh'],['temperature','ˈtemprətʃə','nhiệt độ'],['pressure','ˈpreʃə','áp suất']]],
+ ['Đuôi -age, -ous, -ate, -ive','-age không nhấn đọc /ɪdʒ/. -ous đọc /əs/. -ate ở động từ đọc /eɪt/, ở danh từ, tính từ đọc /ət/. -ive đọc /ɪv/.','Đừng đọc -age thành “ây”: package là /ˈpækɪdʒ/.',[['package','ˈpækɪdʒ','gói hàng'],['average','ˈævərɪdʒ','trung bình'],['dangerous','ˈdeɪndʒərəs','nguy hiểm'],['operate','ˈɒpəreɪt','vận hành'],['private','ˈpraɪvət','riêng tư'],['active','ˈæktɪv','năng động']]],
+ ['s đọc /z/ và ng đọc /ŋ/ hay /ŋɡ/','s giữa hai nguyên âm và trong nhiều từ thông dụng đọc /z/ (is, was, easy). ng ở cuối từ và trong -ing chỉ đọc /ŋ/. ng ở giữa từ gốc đọc /ŋɡ/ (finger, English).','singer chỉ có /ŋ/, finger có /ŋɡ/.',[['easy','ˈiːzi','dễ'],['result','rɪˈzʌlt','kết quả'],['reason','ˈriːzn','lý do'],['singer','ˈsɪŋə','ca sĩ'],['finger','ˈfɪŋɡə','ngón tay'],['English','ˈɪŋɡlɪʃ','tiếng Anh']]]]],
+['Đuôi ngữ pháp -ed và -s','Hai đuôi xuất hiện nhiều nhất, người Việt hay đọc sai hoặc bỏ.',[
+ ['Đuôi -ed: /t/, /d/ hay /ɪd/','Sau âm vô thanh /p k f s ʃ tʃ θ/ đọc /t/. Sau /t/ và /d/ đọc /ɪd/, thêm một âm tiết. Các âm còn lại đọc /d/. Không bao giờ đọc thành “ét”.','Mẹo: chỉ thêm âm tiết khi từ gốc tận cùng bằng âm t hoặc d.',[['worked','wɜːkt','đã làm'],['stopped','stɒpt','đã dừng'],['finished','ˈfɪnɪʃt','đã xong'],['played','pleɪd','đã chơi'],['changed','tʃeɪndʒd','đã đổi'],['wanted','ˈwɒntɪd','đã muốn'],['needed','ˈniːdɪd','đã cần'],['started','ˈstɑːtɪd','đã bắt đầu']]],
+ ['Đuôi -s, -es: /s/, /z/ hay /ɪz/','Sau âm vô thanh /p t k f θ/ đọc /s/. Sau /s z ʃ ʒ tʃ dʒ/ đọc /ɪz/, thêm một âm tiết. Các âm còn lại đọc /z/.','Bỏ âm -s cuối làm người nghe hiểu nhầm số ít, số nhiều.',[['cats','kæts','những con mèo'],['works','wɜːks','làm việc'],['months','mʌnθs','các tháng'],['jobs','dʒɒbz','công việc'],['days','deɪz','các ngày'],['boxes','ˈbɒksɪz','các hộp'],['changes','ˈtʃeɪndʒɪz','các thay đổi'],['pieces','ˈpiːsɪz','các mẩu']]]]],
+['Nói liền: âm yếu và nối âm','Trong câu, tiếng Anh không đọc rời từng từ như tiếng Việt.',[
+ ['Dạng yếu của từ nhỏ','Các từ nhỏ không nhấn trong câu đọc rất nhẹ với /ə/: a /ə/, the /ðə/, to /tə/, for /fə/, and /ən/, can /kən/, of /əv/, at /ət/.','Chỉ đọc mạnh khi muốn nhấn mạnh: I CAN do it.',[['a cup of tea','ə ˌkʌp əv ˈtiː','một tách trà'],['fish and chips','ˌfɪʃ ən ˈtʃɪps','cá và khoai tây chiên'],['I can swim','aɪ kən ˈswɪm','tôi biết bơi'],['go to work','ˌɡəʊ tə ˈwɜːk','đi làm'],['wait for me','ˈweɪt fə mi','đợi tôi'],['at home','ət ˈhəʊm','ở nhà']]],
+ ['Nối phụ âm cuối với nguyên âm đầu','Khi từ trước kết thúc bằng phụ âm và từ sau bắt đầu bằng nguyên âm, phụ âm được nối sang từ sau như một từ dài.','turn it off nghe như “tơ-ni-tóp”.',[['turn it off','ˌtɜːn ɪt ˈɒf','tắt nó đi'],['check it out','ˌtʃek ɪt ˈaʊt','xem thử'],['pick it up','ˌpɪk ɪt ˈʌp','nhặt lên'],['an hour','ən ˈaʊə','một giờ'],['look at it','ˈlʊk ət ɪt','nhìn nó'],['clean up','ˌkliːn ˈʌp','dọn dẹp']]],
+ ['Nối âm r (giọng Anh-Anh)','Chữ r cuối từ bình thường không đọc, nhưng nếu từ sau bắt đầu bằng nguyên âm thì đọc /r/ để nối hai từ.','four o’clock đọc liền như “fo-rơ-clóc”.',[['far away','ˌfɑːr əˈweɪ','ở xa'],['four o’clock','ˌfɔːr əˈklɒk','bốn giờ'],['where is it','ˈweər ɪz ɪt','nó ở đâu'],['after all','ˌɑːftər ˈɔːl','rốt cuộc'],['your order','jɔːr ˈɔːdə','đơn hàng của bạn'],['there are','ðeər ə','có']]]]]
+];
+
+
+const CLUSTER=['Phụ âm: không thêm âm tiết như tiếng Việt','Lỗi lớn nhất của người Việt: chèn “ơ” sau phụ âm nên một từ bị đọc thành nhiều âm tiết. Mỗi ví dụ ghi rõ số âm tiết đúng và cách đọc sai hay gặp. Khi ghi âm, máy đếm số nhịp chị nói ra để báo nếu bị thừa.',[
+ ['Đếm âm tiết đúng: phụ âm không tạo thành âm tiết','Tiếng Việt mỗi chữ là một âm tiết, phụ âm luôn đi kèm nguyên âm, nên khi gặp hai phụ âm liền nhau ta hay chèn “ơ” vào giữa. Tiếng Anh thì số âm tiết bằng số nguyên âm trong phiên âm. Các phụ âm đứng cạnh nhau phải đọc dính liền, trong một hơi, miệng không mở ra thành “ơ”.','Mẹo: nhìn phiên âm, đếm số nguyên âm (i, e, æ, ʌ, ɒ, ʊ, ə, ɑː, ɔː, uː, ɜː và các nguyên âm đôi). Đó là số nhịp chị được phép nói.',[['work','wɜːk','làm việc','uốc-cơ'],['plan','plæn','kế hoạch','pơ-lan'],['street','striːt','đường phố','xơ-tơ-rít'],['months','mʌnθs','các tháng','măn-thờ-xơ'],['asked','ɑːskt','đã hỏi','át-xơ-kơ-tơ'],['script','skrɪpt','kịch bản','xơ-cơ-ríp-tơ']]],
+ ['Cụm s + phụ âm ở đầu: st, sp, sk, sm, str, spr, scr','Bắt đầu bằng tiếng “xì” ngắn, rồi chuyển thẳng sang phụ âm sau mà không mở miệng giữa chừng. Ví dụ stop: “xì” rồi bật ngay /t/, thành một nhịp “stóp”.','Đừng thêm “ơ” trước hay sau chữ s: không đọc “ơ-stóp” hay “xơ-tóp”.',[['stop','stɒp','dừng','xơ-tóp'],['speak','spiːk','nói','xơ-pích'],['school','skuːl','trường học','xơ-kun'],['small','smɔːl','nhỏ','xơ-mon'],['staff','stɑːf','nhân viên','xơ-táp'],['spring','sprɪŋ','mùa xuân','xơ-pơ-rinh'],['screen','skriːn','màn hình','xơ-cơ-rin'],['strong','strɒŋ','mạnh','xơ-tơ-rong']]],
+ ['Cụm phụ âm + l hoặc r ở đầu: pl, bl, cl, fl, pr, tr, dr, gr','Đặt lưỡi sẵn ở vị trí /l/ hoặc /r/ ngay từ lúc phát âm phụ âm đầu, để hai âm bật ra cùng lúc như một. Ví dụ plan: môi mím cho /p/, lưỡi đã chạm lợi cho /l/, rồi mở ra “plæn”.','Với /r/: không rung lưỡi, chỉ cong lưỡi lên. tr và dr nghe gần giống “ch” và “gi” nhẹ.',[['plan','plæn','kế hoạch','pơ-lan'],['black','blæk','màu đen','bơ-léc'],['clean','kliːn','sạch','cơ-lin'],['flow','fləʊ','dòng chảy','phơ-lâu'],['price','praɪs','giá','pơ-rai'],['truck','trʌk','xe tải','tơ-rắc'],['drive','draɪv','lái xe','đơ-rai'],['green','ɡriːn','màu xanh lá','gơ-rin']]],
+ ['Phụ âm cuối: đặt miệng, bật nhẹ, không thêm “ơ”','Tiếng Việt âm cuối p, t, c bị chặn lại không bật, còn khi cố đọc rõ thì lại thêm “ơ”. Cách đúng: đưa môi, lưỡi về đúng vị trí của phụ âm cuối, thả một luồng hơi rất nhẹ, không phát ra nguyên âm. Âm cuối hữu thanh (b, d, ɡ, v, z) làm nguyên âm đứng trước dài hơn một chút.','So sánh độ dài: bag dài hơn back, need dài hơn neat.',[['stop','stɒp','dừng','xơ-tóp-pơ'],['job','dʒɒb','công việc','jóp-bơ'],['late','leɪt','muộn','lây-tơ'],['need','niːd','cần','ni-đơ'],['check','tʃek','kiểm tra','chéc-cơ'],['bag','bæɡ','cái túi','béc-gơ'],['safe','seɪf','an toàn','sây-phơ'],['five','faɪv','năm','phai-vơ']]],
+ ['Cụm phụ âm cuối: -st, -nd, -nt, -ks, -kt, -lp, -lm','Hai phụ âm cuối đọc liền trong cùng một nhịp. Âm đầu của cụm chuyển thẳng sang âm sau, không ngắt, không thêm “ơ”.','Không bỏ bớt âm: want không đọc thành “woan”, test không thành “tét”.',[['test','test','kiểm tra','tét-xơ-tơ'],['find','faɪnd','tìm thấy','phai-nơ-đơ'],['want','wɒnt','muốn','woan-tơ'],['box','bɒks','hộp','bóc-xơ'],['worked','wɜːkt','đã làm','uốc-kơ-tơ'],['result','rɪˈzʌlt','kết quả','ri-dôn-tơ'],['help','help','giúp đỡ','heo-pơ'],['film','fɪlm','phim','phi-lim']]],
+ ['Cụm phụ âm cuối 3 âm: -sts, -nts, -sks, -ŋks, -ŋθs','Đây là phần khó nhất. Vẫn chỉ một nhịp. Có thể đọc nhẹ âm ở giữa cụm, nhưng âm cuối /s/ phải rõ, và tuyệt đối không thêm “ơ”.','Tập chậm từng bước: cost → costs, plant → plants, rồi đọc nhanh dần.',[['costs','kɒsts','chi phí','cót-xơ-tơ-xơ'],['plants','plɑːnts','nhà máy','pơ-lan-tơ-xơ'],['tasks','tɑːsks','nhiệm vụ','tát-xơ-cơ-xơ'],['asks','ɑːsks','hỏi','át-xơ-cơ-xơ'],['thanks','θæŋks','cảm ơn','thanh-cơ-xơ'],['lengths','leŋθs','độ dài','leng-thờ-xơ']]],
+ ['Âm tiết không có nguyên âm: -ble, -tle, -tion, -ten, -den','Ở cuối các từ này, /l/ hoặc /n/ tự làm thành một âm tiết mà không cần nguyên âm. Lưỡi giữ nguyên chỗ của /t/ hoặc /d/, rồi để hơi thoát ra hai bên lưỡi (cho /l/) hoặc qua mũi (cho /n/). Miệng không mở ra.','table đọc là /ˈteɪbl/, hai nhịp “tây-bl”, không phải “tây-bồ” hay “tê-bơn”.',[['table','ˈteɪbl','cái bàn','tê-bơn'],['bottle','ˈbɒtl','cái chai','bót-tồ'],['station','ˈsteɪʃn','trạm','xơ-tây-sần'],['listen','ˈlɪsn','nghe','lít-xần'],['garden','ˈɡɑːdn','khu vườn','ga-đần'],['level','ˈlevl','mức độ','le-vồ']]]]];
+RULES.unshift(CLUSTER);
+const KH={
+p:['Mím chặt hai môi','Tự nhiên','Bật mạnh, có luồng hơi','Không'],b:['Mím chặt hai môi','Tự nhiên','Bật nhẹ','Có'],
+t:['Hé mở','Đầu lưỡi chạm lợi trên (không chạm răng)','Bật mạnh, có luồng hơi','Không'],d:['Hé mở','Đầu lưỡi chạm lợi trên (không chạm răng)','Bật nhẹ','Có'],
+k:['Hé mở','Cuống lưỡi chạm vòm mềm','Bật mạnh, có luồng hơi','Không'],'ɡ':['Hé mở','Cuống lưỡi chạm vòm mềm','Bật nhẹ','Có'],
+f:['Răng trên chạm môi dưới','Tự nhiên','Thổi liên tục','Không'],v:['Răng trên chạm môi dưới','Tự nhiên','Thổi liên tục','Có'],
+'θ':['Hé mở','Đầu lưỡi giữa hai hàm răng','Thổi liên tục qua khe','Không'],'ð':['Hé mở','Đầu lưỡi giữa hai hàm răng','Thổi liên tục qua khe','Có'],
+s:['Kéo nhẹ, răng gần khít','Đầu lưỡi gần lợi trên','Thổi rít liên tục','Không'],z:['Kéo nhẹ, răng gần khít','Đầu lưỡi gần lợi trên','Thổi rít liên tục','Có'],
+'ʃ':['Chu tròn đẩy ra','Lưỡi lùi sau lợi, nâng lên','Thổi liên tục','Không'],'ʒ':['Chu tròn đẩy ra','Lưỡi lùi sau lợi, nâng lên','Thổi liên tục','Có'],
+'tʃ':['Chu nhẹ','Chạm sau lợi rồi nhả ra','Bật rồi thổi','Không'],'dʒ':['Chu nhẹ','Chạm sau lợi rồi nhả ra','Bật rồi thổi','Có'],
+h:['Mở theo nguyên âm sau','Tự nhiên','Thở nhẹ từ họng','Không'],m:['Mím hai môi','Tự nhiên','Hơi ra mũi','Có'],
+n:['Hé mở','Đầu lưỡi chạm lợi trên','Hơi ra mũi','Có'],'ŋ':['Mở','Cuống lưỡi chạm vòm mềm','Hơi ra mũi','Có'],
+l:['Hé mở','Đầu lưỡi chạm lợi trên','Hơi ra hai bên lưỡi','Có'],r:['Hơi tròn','Cong lên gần lợi, không chạm, không rung','Liên tục','Có'],
+w:['Chu tròn nhỏ rồi mở','Cuống lưỡi nâng','Liên tục','Có'],j:['Kéo nhẹ','Thân lưỡi nâng gần vòm cứng','Liên tục','Có']};
+let RV={m:null,g:0,i:0};
+const rKey=w=>'w:'+w;
+function rItem(e){if(e[3]){const k='c:'+e[0];if(!ITEMS[k])ITEMS[k]={k,w:e[0],p:e[1],vn:e[2]+' · '+sylOf(e[1])+' âm tiết · đừng đọc “'+e[3]+'”',kind:'w',strict:true};return k}const k=rKey(e[0]);if(!ITEMS[k])ITEMS[k]={k,w:e[0],p:e[1],vn:e[2],kind:'w'};else if(ITEMS[k].kind==='w')ITEMS[k].p=e[1];return k}
+SOUNDS.forEach(g=>g[2].forEach(s=>s[3].forEach(rItem)));RULES.forEach(g=>g[2].forEach(r=>r[3].forEach(rItem)));
+const rK=e=>e[3]?'c:'+e[0]:rKey(e[0]);const rPct=list=>{const ks=list.map(rK);return ks.reduce((a,k)=>a+best(k),0)/ks.length};
+
+(function(){const st=document.createElement('style');st.textContent=`
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.rsym{display:grid;gap:2px;justify-items:center;text-align:center;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 6px}
+.rsym b{font-size:24px;font-family:inherit}.rsym span{font-size:13px;color:var(--mute)}
+.rsym.ok{border-color:var(--ok)}
+.rhead{display:flex;align-items:center;gap:14px}.rhead .big2{font-size:52px;font-weight:800;line-height:1;min-width:72px;text-align:center;background:var(--soft);border-radius:18px;padding:10px}
+.rnote{background:var(--soft);border-radius:14px;padding:10px 12px;margin:10px 0;font-size:15px}
+.rsteps{counter-reset:s;display:grid;gap:6px;margin:10px 0}.rsteps div{counter-increment:s;display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.rsteps div::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.rnav{display:flex;justify-content:space-between;gap:10px;margin-top:14px}.rnav .ghost{flex:1}
+`;document.head.appendChild(st)})();
+
+(function(){
+  const app=document.querySelector('#v-test');if(app&&!document.getElementById('v-rule')){const s=document.createElement('section');s.className='view';s.id='v-rule';app.after(s)}
+  const _show=show;show=function(v){_show(v);if(v==='rule')renderRule();if(v==='rule')document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==='ipa'))};
+  const _ri=renderIPA;renderIPA=function(){_ri();if(IG.list.length)return;const el=document.getElementById('v-ipa'),p=el.querySelector('h1+p');if(!p||el.querySelector('#rEntry'))return;
+    const d=document.createElement('div');d.id='rEntry';d.className='list';d.style.margin='14px 0';
+    d.innerHTML=`<button class="les" data-a="rOpen" data-m="snd"><b>🔤 44 âm tiếng Anh: đặt miệng thế nào</b><span class="pct">${Math.round(SOUNDS.reduce((a,g)=>a+g[2].reduce((b,s)=>b+rPct(s[3]),0),0)/44*100)}%</span><span class="muted">Khẩu hình từng nguyên âm, phụ âm, lỗi người Việt hay mắc, ghi âm so với giọng mẫu.</span></button>
+    <button class="les" data-a="rOpen" data-m="rule"><b>📐 Quy luật đọc chữ và trọng âm</b><span class="pct">${RULES.reduce((a,g)=>a+g[2].length,0)} quy luật</span><span class="muted">Phụ âm không thêm âm tiết, trọng âm, đọc nguyên âm theo chữ, đuôi -ed, -s, nối âm.</span></button>`;
+    p.after(d)};
+})();
+
+const R_HOW=`<div class="rsteps"><div>Bấm <b>Nghe</b> và <b>Chậm</b> để nghe giọng mẫu Anh-Anh.</div><div>Bấm <b>Ghi âm</b>, đọc từ đó, bấm lần nữa để dừng.</div><div>Bấm <b>So sánh</b>: app phát giọng mẫu rồi phát ngay giọng chị để nghe chỗ khác nhau.</div><div>Bấm <b>Nói</b> để máy chấm phần trăm. Chưa đạt thì xem lại khẩu hình và lỗi hay mắc, rồi làm lại.</div></div>`;
+
+function renderRule(){
+  const el=document.getElementById('v-rule');if(!el)return;
+  const back=`<button class="back" data-a="rBack">‹ ${RV.i===null?'Phiên âm':'Danh sách'}</button>`;
+  if(RV.m==='snd'){
+    if(RV.i===null){
+      el.innerHTML=back+`<h1>44 âm tiếng Anh</h1><p class="muted">Theo bảng âm British Council và phiên âm Oxford (giọng Anh-Anh). Bấm vào một âm để xem cách đặt miệng và luyện đối chiếu với giọng mẫu.</p>
+      <div class="rnote">Hay đọc thừa âm tiết, chèn “ơ” sau phụ âm? Mở mục <b>Quy luật đọc chữ</b>, phần đầu tiên <b>“Phụ âm: không thêm âm tiết”</b>.</div><div class="rnote">Mẹo phân biệt <b>hữu thanh</b> và <b>vô thanh</b>: đặt tay lên cổ. Cổ rung là hữu thanh (b, d, ɡ, v, z…). Không rung là vô thanh (p, t, k, f, s…).</div>`+
+      SOUNDS.map((g,gi)=>`<h2>${g[0]}</h2><p class="muted">${g[1]}</p><div class="rgrid">${g[2].map((s,si)=>{const p=rPct(s[3]);return `<button class="rsym ${p>=T()?'ok':''}" data-a="rSnd" data-g="${gi}" data-i="${si}"><b>/${esc(s[0])}/</b><span>${esc(s[3][0][0])}</span><span>${p?Math.round(p*100)+'%':''}</span></button>`}).join('')}</div>`).join('');
+    }else{
+      const g=SOUNDS[RV.g],s=g[2][RV.i],flat=[];SOUNDS.forEach((G,gi)=>G[2].forEach((_,si)=>flat.push([gi,si])));const pos=flat.findIndex(x=>x[0]===RV.g&&x[1]===RV.i);
+      el.innerHTML=back+`<div class="rhead" style="margin-top:10px"><div class="big2">/${esc(s[0])}/</div><div><span class="muted">${esc(g[0])}</span><h1 style="margin:2px 0 0">Âm /${esc(s[0])}/ như trong “${esc(s[3][0][0])}”</h1></div></div>
+      <h2>Đặt miệng</h2><p>${esc(s[1])}</p>${KH[s[0]]?`<div class="box" style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px">${['Môi','Lưỡi','Hơi','Rung cổ'].map((t,i)=>`<span class="muted">${t}</span><b style="font-size:15px;display:inline">${esc(KH[s[0]][i])}</b>`).join('')}</div>`:''}<div class="rnote"><b>Lỗi người Việt hay mắc:</b> ${esc(s[2])}</div>
+      <h2>Luyện và ghi âm đối chiếu</h2>${R_HOW}${s[3].map(e=>pc(rKey(e[0]))).join('')}
+      <div class="rnav"><button class="ghost" data-a="rGo" data-p="${pos-1}" ${pos<=0?'disabled':''}>‹ Âm trước</button><button class="ghost" data-a="rGo" data-p="${pos+1}" ${pos>=flat.length-1?'disabled':''}>Âm sau ›</button></div>`;
+    }
+  }else{
+    if(RV.i===null){
+      el.innerHTML=back+`<h1>Quy luật đọc chữ</h1><p class="muted">Học theo quy luật: biết trọng âm rơi vào đâu, rồi nhìn chữ đứng sau để đoán cách đọc nguyên âm. Mỗi quy luật có ví dụ để nghe, ghi âm và so sánh với giọng mẫu.</p>`+
+      RULES.map((g,gi)=>`<h2>${g[0]}</h2><p class="muted">${g[1]}</p><div class="list">${g[2].map((r,ri)=>{const p=rPct(r[3]);return `<button class="les" data-a="rRule" data-g="${gi}" data-i="${ri}"><b>${esc(r[0])}</b><span class="pct ${cls(p)}">${p?Math.round(p*100)+'%':'mới'}</span><span class="muted">${esc(r[3].slice(0,4).map(e=>e[0]).join(', '))}</span></button>`}).join('')}</div>`).join('')+
+      `<p class="muted" style="margin-top:18px">Nguồn tham khảo: bảng ký hiệu phát âm Oxford Learner's Dictionaries, bảng 44 âm British Council. Nội dung được viết lại bằng tiếng Việt cho người học.</p>`;
+    }else{
+      const g=RULES[RV.g],r=g[2][RV.i],flat=[];RULES.forEach((G,gi)=>G[2].forEach((_,ri)=>flat.push([gi,ri])));const pos=flat.findIndex(x=>x[0]===RV.g&&x[1]===RV.i);
+      el.innerHTML=back+`<span class="muted" style="display:block;margin-top:10px">${esc(g[0])}</span><h1 style="margin-top:2px">${esc(r[0])}</h1>
+      <p>${esc(r[1])}</p><div class="rnote"><b>Lưu ý:</b> ${esc(r[2])}</div>
+      <h2>Luyện và ghi âm đối chiếu</h2>${R_HOW}${r[3].map(e=>pc(rK(e))).join('')}
+      <div class="rnav"><button class="ghost" data-a="rGo" data-p="${pos-1}" ${pos<=0?'disabled':''}>‹ Quy luật trước</button><button class="ghost" data-a="rGo" data-p="${pos+1}" ${pos>=flat.length-1?'disabled':''}>Quy luật sau ›</button></div>`;
+    }
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(a[0]!=='r'||!/^r[A-Z]/.test(a))return;
+  if(a==='rOpen'){RV={m:b.dataset.m,g:0,i:null};show('rule')}
+  else if(a==='rSnd'||a==='rRule'){RV.g=+b.dataset.g;RV.i=+b.dataset.i;renderRule();window.scrollTo(0,0)}
+  else if(a==='rGo'){const flat=[];(RV.m==='snd'?SOUNDS:RULES).forEach((G,gi)=>G[2].forEach((_,i)=>flat.push([gi,i])));const p=flat[+b.dataset.p];if(p){RV.g=p[0];RV.i=p[1];renderRule();window.scrollTo(0,0)}}
+  else if(a==='rBack'){stopListen();if(RV.i===null)show('ipa');else{RV.i=null;renderRule()}window.scrollTo(0,0)}
+});
+
 /* ================= HỘI THOẠI TÌNH HUỐNG =================
    App đóng vai người đối diện, chị trả lời bằng giọng nói theo gợi ý.
    Không dùng AI hay máy chủ riêng: kịch bản soạn sẵn, chấm bằng bộ nhận giọng của Chrome. */
