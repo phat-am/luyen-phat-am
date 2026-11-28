@@ -1211,7 +1211,7 @@ function openWord(raw,btn){
   const cons=ph.map((x,i)=>VOWS.has(x)||(x==='j'&&i>0&&!VOWS.has(ph[i-1]))?'V':'C').join('');
   const sylC=/[^iɪeæɑɒɔʊuʌəɜaoːˈˌ\s][nl]$/.test(it.p||'');
   if(sylC)notes.push(['Âm tiết không có nguyên âm','Cuối từ này /'+ph[ph.length-1]+'/ tự làm một âm tiết. Lưỡi giữ nguyên chỗ âm trước rồi cho hơi thoát ra, miệng không mở thành “ơ”.',0,6]);
-  if(/^CC/.test(cons))notes.push(['Cụm phụ âm đầu','Hai phụ âm đầu từ ('+ph.slice(0,cons.indexOf('V')).join(' ')+') đọc dính liền trong một hơi, không chèn “ơ” ở giữa.',0,ph[0]==='s'?1:2]);
+  if(/^CC/.test(cons))notes.push(['Cụm phụ âm đầu','Các phụ âm đầu từ ('+ph.slice(0,cons.indexOf('V')).join(' ')+') đọc dính liền trong một hơi, không chèn “ơ” ở giữa.',0,ph[0]==='s'?1:2]);
   if(sylC){}else if(/CC$/.test(cons))notes.push(['Cụm phụ âm cuối','Các phụ âm cuối ('+ph.slice(cons.lastIndexOf('V')+1).join(' ')+') đọc liền trong cùng một nhịp, không thêm “ơ”, không bỏ âm nào.',0,/CCC$/.test(cons)?5:4]);
   else if(/C$/.test(cons)&&!/[lnmŋ]$/.test(ph[ph.length-1]))notes.push(['Âm cuối /'+ph[ph.length-1]+'/','Đưa môi, lưỡi về đúng chỗ của âm cuối rồi thả hơi thật nhẹ. Không nuốt mất, cũng không thêm “ơ”.',0,3]);
   const show=uniq.slice(0,Math.max(2,4-notes.length));const syl=it.p?sylOf(it.p):0;
