@@ -1239,6 +1239,204 @@ document.addEventListener('click',e=>{
   else if(a==='wrule'){closeWord();RV={m:'rule',g:0,i:+b.dataset.i};show('rule')}
 });
 
+/* ================= SỬA LỖI CẶP PHỤ ÂM + GHÉP PHỤ ÂM =================
+   1) Cặp phụ âm hay nhầm: khẩu hình so sánh, nghe chọn, nói + ghi âm, máy báo nhầm sang âm nào.
+   2) Ghép phụ âm (bl, gr, st, str, -nd, -st…): cách đọc 1 nhịp, tập dần từng bước, ghi âm đếm nhịp. */
+const CPG=[
+['Rung cổ hay không (vô thanh – hữu thanh)','Hai âm cùng chỗ đặt miệng, chỉ khác dây thanh có rung hay không. Đặt tay lên cổ để kiểm tra: rung là hữu thanh.',[
+['p','b','Cùng mím hai môi. /p/ không rung cổ và bật ra một luồng hơi mạnh. /b/ rung cổ, hơi rất nhẹ.','Đặt tờ giấy trước miệng: nói “pin” thì giấy phải lay động, nói “bin” thì giấy gần như đứng yên. Ở cuối từ (cap, cab), khép môi lại cho đủ, đừng nuốt mất.','Đọc /p/ không bật hơi như “p” tiếng Việt nên người nghe tưởng là /b/ (pin thành bin). Âm /p/, /b/ cuối từ hay bị nuốt mất.',
+ [['pin','pɪn','cái ghim','bin','bɪn','thùng rác'],['pear','peə','quả lê','bear','beə','con gấu'],['pack','pæk','đóng gói','back','bæk','phía sau'],['pie','paɪ','bánh nướng','buy','baɪ','mua'],['cap','kæp','mũ lưỡi trai','cab','kæb','xe taxi'],['rope','rəʊp','dây thừng','robe','rəʊb','áo choàng']]],
+['t','d','Cùng đầu lưỡi chạm lợi trên (chỗ gồ sau răng cửa trên, không chạm răng). /t/ không rung, bật hơi giống “th” tiếng Việt. /d/ rung cổ, và không giống “đ” tiếng Việt.','Đầu từ: /t/ bật hơi mạnh (ten nghe gần như “then” tiếng Việt). Cuối từ: /t/ ngắt gọn, còn /d/ thì nguyên âm đứng trước kéo dài hơn một chút và cổ vẫn rung.','Đọc /t/ như “t” tiếng Việt (không bật hơi) nên nghe ra /d/. Nuốt mất /t/, /d/ cuối nên write và ride nghe như nhau.',
+ [['town','taʊn','thị trấn','down','daʊn','xuống'],['tie','taɪ','buộc, cà vạt','die','daɪ','chết'],['ten','ten','số mười','den','den','hang thú'],['tear','tɪə','nước mắt','deer','dɪə','con hươu'],['bat','bæt','con dơi','bad','bæd','tệ'],['write','raɪt','viết','ride','raɪd','đi xe']]],
+['k','ɡ','Cùng cuống lưỡi chạm vòm mềm. /k/ không rung, bật hơi như “kh” rất nhẹ. /ɡ/ rung cổ, không bật hơi.','coat: bật hơi. goat: giữ cổ rung. Cuối từ: back ngắt gọn; bag kéo nguyên âm dài hơn và cổ rung nhẹ, rồi dừng, không thả “ơ”.','Đọc /ɡ/ cuối thành “gơ”: bag thành “béc-gơ”. Hoặc nuốt mất nên back và bag nghe như nhau.',
+ [['coat','kəʊt','áo khoác','goat','ɡəʊt','con dê'],['cold','kəʊld','lạnh','gold','ɡəʊld','vàng'],['class','klɑːs','lớp học','glass','ɡlɑːs','kính, cái cốc'],['come','kʌm','đến','gum','ɡʌm','kẹo cao su'],['back','bæk','phía sau','bag','bæɡ','cái túi'],['pick','pɪk','nhặt, chọn','pig','pɪɡ','con lợn']]],
+['f','v','Cùng răng trên đặt nhẹ lên môi dưới. /f/ chỉ có hơi gió. /v/ rung cổ, môi dưới hơi tê.','Nói “ffff” kéo dài rồi giữ nguyên miệng, cho cổ rung lên thành “vvvv”. Cuối từ (save, leave) phải nghe được /v/ rung, không đổi thành /f/, không bỏ mất.','Bỏ /v/ cuối hoặc đọc thành /f/: save nghe thành safe, leave thành leaf.',
+ [['fan','fæn','cái quạt','van','væn','xe tải nhỏ'],['fine','faɪn','khoẻ, ổn','vine','vaɪn','cây nho'],['fast','fɑːst','nhanh','vast','vɑːst','rộng lớn'],['safe','seɪf','an toàn','save','seɪv','tiết kiệm, lưu'],['leaf','liːf','chiếc lá','leave','liːv','rời đi'],['few','fjuː','vài','view','vjuː','quang cảnh']]],
+['s','z','Cùng đầu lưỡi sát lợi trên, hơi xì qua khe hẹp. /s/ như rắn xì, không rung. /z/ như ong vo ve, cổ rung.','Kéo dài “sssss” rồi cho cổ rung thành “zzzzz”. Cuối từ: price có /s/ ngắn gọn; prize thì nguyên âm dài hơn và kết thúc bằng tiếng vo ve /z/.','Ở cuối từ người Việt hay đổi /z/ thành /s/ hoặc bỏ luôn: prize thành price, plays thành place.',
+ [['sip','sɪp','nhấp ngụm','zip','zɪp','khoá kéo'],['sue','suː','kiện','zoo','zuː','sở thú'],['price','praɪs','giá','prize','praɪz','giải thưởng'],['rice','raɪs','gạo','rise','raɪz','tăng lên'],['bus','bʌs','xe buýt','buzz','bʌz','tiếng vo ve'],['place','pleɪs','nơi chốn','plays','pleɪz','chơi (ngôi 3)']]],
+['tʃ','dʒ','Cùng đầu lưỡi chạm lợi chặn hơi rồi bật ra, môi hơi chu. /tʃ/ (ch) không rung, bật hơi. /dʒ/ (j) rung cổ, mềm hơn.','cheap: bật hơi mạnh. jeep: cổ rung, có tiếng chặn rất ngắn ở đầu. Không đọc /dʒ/ thành “gi” hay “d” tiếng Việt.','Đọc /dʒ/ như “gi” tiếng Việt nên jeep nghe thành “dzíp”. Đọc /tʃ/ như “ch” Việt, không chu môi.',
+ [['cheap','tʃiːp','rẻ','jeep','dʒiːp','xe jeep'],['chin','tʃɪn','cái cằm','gin','dʒɪn','rượu gin'],['choke','tʃəʊk','nghẹn','joke','dʒəʊk','câu đùa'],['cheer','tʃɪə','cổ vũ','jeer','dʒɪə','chế giễu'],['rich','rɪtʃ','giàu','ridge','rɪdʒ','sống núi'],['batch','bætʃ','mẻ, lô hàng','badge','bædʒ','phù hiệu']]]]],
+['Khác chỗ đặt lưỡi, môi','Người Việt hay thay âm lạ bằng âm gần giống trong tiếng Việt. Soi gương khi tập để nhìn lưỡi và môi.',[
+['θ','s','/θ/ (think): đầu lưỡi đặt giữa hai hàm răng, thổi hơi qua. /s/ (sink): lưỡi giấu sau răng, không thò ra.','Soi gương: nói think phải thấy đầu lưỡi thò ra. Nói sink thì không thấy lưỡi.','Đọc /θ/ thành /s/: think thành sink, mouth thành mouse.',
+ [['think','θɪŋk','nghĩ','sink','sɪŋk','bồn rửa'],['thick','θɪk','dày','sick','sɪk','ốm'],['thumb','θʌm','ngón cái','sum','sʌm','tổng'],['theme','θiːm','chủ đề','seem','siːm','có vẻ'],['mouth','maʊθ','cái miệng','mouse','maʊs','con chuột'],['path','pɑːθ','lối đi','pass','pɑːs','vượt qua']]],
+['θ','t','/θ/: hơi thoát ra liên tục giữa lưỡi và răng, kéo dài được như tiếng gió. /t/: lưỡi chặn kín ở lợi rồi bật, không kéo dài được.','three: thò lưỡi ra giữa răng trước, rồi rút lưỡi về cong lên thành /r/. thank: lưỡi thò ra, không chạm lợi.','Dùng “th” tiếng Việt (thật ra là /t/ bật hơi): three thành tree, thank thành tank.',
+ [['three','θriː','số ba','tree','triː','cái cây'],['thank','θæŋk','cảm ơn','tank','tæŋk','bồn chứa'],['thin','θɪn','mỏng','tin','tɪn','thiếc, hộp'],['thought','θɔːt','đã nghĩ','taught','tɔːt','đã dạy'],['both','bəʊθ','cả hai','boat','bəʊt','con thuyền'],['theme','θiːm','chủ đề','team','tiːm','đội, nhóm']]],
+['ð','d','/ð/ (they): lưỡi giữa hai hàm răng giống /θ/ nhưng cổ rung. /d/: đầu lưỡi chạm lợi trên.','Nói /θ/ rồi cho cổ rung là thành /ð/. Các từ they, then, there, though đều phải thò lưỡi.','Đọc /ð/ thành “d” hoặc “đ” tiếng Việt: they thành day, then thành den.',
+ [['they','ðeɪ','họ','day','deɪ','ngày'],['then','ðen','sau đó','den','den','hang thú'],['though','ðəʊ','mặc dù','dough','dəʊ','bột nhào'],['there','ðeə','ở đó','dare','deə','dám'],['breathe','briːð','thở','breed','briːd','nhân giống'],['worthy','ˈwɜːði','xứng đáng','wordy','ˈwɜːdi','dài dòng']]],
+['s','ʃ','/s/: môi dẹt, đầu lưỡi sát lợi, tiếng xì nhỏ và cao. /ʃ/: môi chu tròn ra trước, lưỡi lùi vào trong, tiếng “suỵt” trầm hơn.','Làm động tác “suỵt” bảo người khác im lặng, đó là /ʃ/. Chuyển sang /s/: kéo môi dẹt như đang cười.','Dùng “s” và “x” tiếng Việt lẫn lộn: sip với ship, see với she nghe như nhau. Đọc /ʃ/ mà không chu môi.',
+ [['sip','sɪp','nhấp ngụm','ship','ʃɪp','con tàu'],['sort','sɔːt','phân loại','short','ʃɔːt','ngắn'],['see','siː','nhìn thấy','she','ʃiː','cô ấy'],['sell','sel','bán','shell','ʃel','vỏ sò'],['save','seɪv','tiết kiệm','shave','ʃeɪv','cạo râu'],['mass','mæs','khối lượng','mash','mæʃ','nghiền']]],
+['ʃ','tʃ','/ʃ/: hơi thoát ra liên tục (shhh), kéo dài được. /tʃ/: đầu lưỡi chạm lợi chặn hơi trước, rồi mới bật ra.','share: kéo dài được “shhh-eə”. chair: mở đầu bằng một tiếng chặn như /t/, rồi bật ra thành “ch”.','Đọc /tʃ/ như /ʃ/: chair thành share, watch thành wash, catch thành cash.',
+ [['share','ʃeə','chia sẻ','chair','tʃeə','cái ghế'],['ship','ʃɪp','con tàu','chip','tʃɪp','con chip'],['shop','ʃɒp','cửa hàng','chop','tʃɒp','chặt'],['sheep','ʃiːp','con cừu','cheap','tʃiːp','rẻ'],['wash','wɒʃ','rửa','watch','wɒtʃ','xem, đồng hồ'],['cash','kæʃ','tiền mặt','catch','kætʃ','bắt']]],
+['l','n','/l/: đầu lưỡi chạm lợi, hơi thoát ra hai bên lưỡi, không qua mũi. /n/: đầu lưỡi chạm lợi, hơi thoát ra mũi.','Bịt mũi nói light: vẫn nói được rõ. Bịt mũi nói night: nghe nghẹt. Chị dùng cách này để tự kiểm tra.','Người một số vùng lẫn l và n: light thành night, low thành no.',
+ [['light','laɪt','ánh sáng','night','naɪt','ban đêm'],['low','ləʊ','thấp','no','nəʊ','không'],['line','laɪn','dây chuyền','nine','naɪn','số chín'],['lock','lɒk','khoá','knock','nɒk','gõ cửa'],['lap','læp','vòng chạy','nap','næp','ngủ trưa'],['lead','liːd','dẫn dắt','need','niːd','cần']]],
+['l','r','/l/: đầu lưỡi chạm hẳn lợi trên. /r/: đầu lưỡi cong lên nhưng không chạm vào đâu, không rung lưỡi, môi hơi tròn.','right: mở đầu bằng môi tròn như sắp nói “u”, lưỡi cong treo lơ lửng. light: đầu lưỡi chạm hẳn lợi.','Đọc /r/ thành “r” rung hoặc “z, gi” tiếng Việt, hoặc lẫn với /l/: glass với grass, fly với fry.',
+ [['light','laɪt','ánh sáng','right','raɪt','đúng'],['long','lɒŋ','dài','wrong','rɒŋ','sai'],['lead','liːd','dẫn dắt','read','riːd','đọc'],['glass','ɡlɑːs','kính, cái cốc','grass','ɡrɑːs','cỏ'],['fly','flaɪ','bay','fry','fraɪ','chiên'],['collect','kəˈlekt','thu thập','correct','kəˈrekt','đúng, sửa']]],
+['v','w','/v/: răng trên chạm môi dưới, cổ rung. /w/: không chạm răng, hai môi chu tròn nhỏ rồi mở nhanh như “u-a”.','west: mở đầu bằng một tiếng “u” rất ngắn (u-ét). vest: cắn nhẹ môi dưới rồi rung.','Đọc /w/ thành /v/ hoặc ngược lại: wine thành vine, west thành vest.',
+ [['vest','vest','áo gi-lê','west','west','phía tây'],['vet','vet','bác sĩ thú y','wet','wet','ướt'],['vine','vaɪn','cây nho','wine','waɪn','rượu vang'],['verse','vɜːs','câu thơ','worse','wɜːs','tệ hơn'],['veil','veɪl','khăn che mặt','whale','weɪl','cá voi'],['vary','ˈveəri','thay đổi','wary','ˈweəri','thận trọng']]],
+['j','dʒ','/j/ (yes): giống “d” miền Nam, lướt nhanh như “i”, lưỡi không chạm vòm. /dʒ/ (jet): đầu lưỡi chạm lợi chặn rồi bật ra, môi chu.','yet đọc như “i-ét” lướt nhanh. jet có tiếng chặn ở đầu, môi chu.','Đọc /dʒ/ như “gi” tiếng Việt nên jet và yet nghe lẫn nhau.',
+ [['yet','jet','chưa','jet','dʒet','máy bay phản lực'],['yam','jæm','khoai mỡ','jam','dʒæm','mứt, kẹt'],['yell','jel','hét','jell','dʒel','đông lại'],['yolk','jəʊk','lòng đỏ trứng','joke','dʒəʊk','câu đùa'],['year','jɪə','năm','jeer','dʒɪə','chế giễu'],['yellow','ˈjeləʊ','màu vàng','jello','ˈdʒeləʊ','thạch']]],
+['n','ŋ','/n/ cuối: đầu lưỡi dính lên lợi trên. /ŋ/ cuối (chữ -ng): cuống lưỡi chạm vòm mềm, đầu lưỡi nằm yên dưới.','thin: kết thúc với đầu lưỡi dính lợi. thing: đầu lưỡi nằm dưới, hơi ra mũi từ phía sau. Không bật thêm “gờ” sau -ng.','Đọc -ng thành -n hoặc thêm “gờ”: thing thành thin, sing thành “sing-gờ”.',
+ [['thin','θɪn','mỏng','thing','θɪŋ','đồ vật'],['ban','bæn','cấm','bang','bæŋ','tiếng nổ'],['win','wɪn','thắng','wing','wɪŋ','cái cánh'],['sin','sɪn','tội lỗi','sing','sɪŋ','hát'],['ran','ræn','đã chạy','rang','ræŋ','đã reo'],['ton','tʌn','tấn','tongue','tʌŋ','cái lưỡi']]]]],
+['Âm cuối: có hay bị mất','Tiếng Việt kết thúc từ rất nhẹ nên người Việt hay nuốt phụ âm cuối. Trong tiếng Anh, mất âm cuối là thành một từ khác.',[
+['−C','mất','Từ bên trái có phụ âm cuối, từ bên phải không có. Nuốt âm cuối là chị đang nói từ bên phải.','Đưa lưỡi, môi về đúng chỗ của âm cuối rồi dừng lại, chỉ thả một chút hơi rất nhẹ. bike: cuống lưỡi chặn /k/. time: hai môi khép lại cho /m/. Không mở miệng thêm “ơ” sau đó.','Đọc bike thành buy, time thành tie, seat thành sea.',
+ [['bike','baɪk','xe đạp','buy','baɪ','mua'],['time','taɪm','thời gian','tie','taɪ','buộc'],['light','laɪt','ánh sáng','lie','laɪ','nói dối'],['make','meɪk','làm','may','meɪ','có thể'],['road','rəʊd','con đường','row','rəʊ','hàng, dãy'],['seat','siːt','chỗ ngồi','sea','siː','biển']]],
+['−s','mất','Danh từ số nhiều và động từ ngôi thứ ba có đuôi /s/, /z/ hoặc /ɪz/. Bỏ đuôi này là đổi nghĩa.','Sau p, t, k, f đọc /s/ gọn. Sau âm hữu thanh đọc /z/ có rung. Sau s, z, ʃ, tʃ, dʒ đọc thêm /ɪz/ (thêm đúng một âm tiết, chỉ trong trường hợp này).','Bỏ đuôi -s (cups thành cup) hoặc đọc thêm “xơ”: cups thành “cắp-xơ”.',
+ [['cups','kʌps','những cái cốc','cup','kʌp','cái cốc'],['books','bʊks','những quyển sách','book','bʊk','quyển sách'],['cars','kɑːz','những chiếc xe','car','kɑː','chiếc xe'],['bags','bæɡz','những cái túi','bag','bæɡ','cái túi'],['shifts','ʃɪfts','các ca làm','shift','ʃɪft','ca làm'],['prices','ˈpraɪsɪz','các mức giá','price','praɪs','giá']]]]]
+];
+/* Ghép phụ âm: [nhóm, mô tả, [[nhãn, cách đọc, [[từ, IPA, nghĩa, cách đọc sai]]]]] */
+const BLG=[
+['Phụ âm + l','Đặt sẵn đầu lưỡi chạm lợi trên cho /l/ ngay lúc bật phụ âm đầu. Hai phụ âm xảy ra gần như cùng lúc.',[
+['bl','Mím môi cho /b/, đồng thời đầu lưỡi đã chạm lợi sẵn. Bật môi ra là lưỡi đã ở /l/.',[['black','blæk','màu đen','bờ-lắc'],['blue','bluː','màu xanh dương','bờ-lu'],['block','blɒk','khối, chặn','bờ-lóc'],['blow','bləʊ','thổi','bờ-lâu']]],
+['cl','Cuống lưỡi chặn /k/, đầu lưỡi đã chạm lợi sẵn cho /l/. Bật /k/ là ra ngay /l/.',[['clean','kliːn','sạch','cờ-lin'],['class','klɑːs','lớp học','cờ-lát'],['clock','klɒk','đồng hồ','cờ-lóc'],['close','kləʊz','đóng','cờ-lâu-dơ']]],
+['fl','Răng trên đặt lên môi dưới cho /f/, đầu lưỡi đã chạm lợi. Thổi /f/ rồi thả môi ra.',[['floor','flɔː','sàn nhà','phờ-lo'],['fly','flaɪ','bay','phờ-lai'],['flow','fləʊ','dòng chảy','phờ-lâu'],['flat','flæt','phẳng','phờ-lát']]],
+['gl','Cuống lưỡi chặn /ɡ/, đầu lưỡi đã chạm lợi sẵn. /ɡ/ chỉ là tiếng bật rất ngắn, không có “ờ”.',[['glass','ɡlɑːs','kính, cái cốc','gờ-lát'],['glad','ɡlæd','vui','gờ-lét'],['glove','ɡlʌv','găng tay','gờ-lớp'],['glue','ɡluː','keo dán','gờ-lu']]],
+['pl','Mím môi cho /p/, đầu lưỡi đã chạm lợi. Bật môi ra là thành /l/ ngay.',[['plan','plæn','kế hoạch','pờ-len'],['plant','plɑːnt','nhà máy, cây','pờ-lan'],['plastic','ˈplæstɪk','nhựa','pờ-lát-xờ-tích'],['please','pliːz','làm ơn','pờ-li-dơ']]],
+['sl','Kéo /s/ ngắn rồi hạ đầu lưỡi chạm lợi luôn thành /l/. Không mở miệng ở giữa.',[['slow','sləʊ','chậm','xờ-lâu'],['sleep','sliːp','ngủ','xờ-líp'],['slip','slɪp','trượt','xờ-líp'],['slide','slaɪd','trượt, trang chiếu','xờ-lai']]]]],
+['Phụ âm + r','Trước khi bật phụ âm đầu, môi đã hơi tròn và đầu lưỡi đã cong sẵn cho /r/ (không chạm, không rung).',[
+['br','Mím môi cho /b/, môi hơi tròn, lưỡi cong sẵn. Bật môi ra là trượt ngay vào /r/.',[['bread','bred','bánh mì','bờ-rét'],['bring','brɪŋ','mang đến','bờ-ring'],['break','breɪk','nghỉ, làm vỡ','bờ-rếch'],['brown','braʊn','màu nâu','bờ-rao']]],
+['cr','Cuống lưỡi chặn /k/, môi tròn sẵn cho /r/. Bật /k/ rồi trượt vào /r/ trong cùng một hơi.',[['cream','kriːm','kem','cờ-rim'],['cross','krɒs','băng qua','cờ-rót'],['crane','kreɪn','cần cẩu','cờ-rên'],['crack','kræk','vết nứt','cờ-rắc']]],
+['dr','/d/ và /r/ dính thành một tiếng gần giống “dr” khi chu môi. Đầu lưỡi chạm lợi rồi lùi ra sau ngay.',[['drive','draɪv','lái xe','đờ-rai'],['dry','draɪ','khô','đờ-rai'],['drop','drɒp','rơi, giọt','đờ-róp'],['dress','dres','váy','đờ-rét']]],
+['fr','Răng trên chạm môi dưới cho /f/, lưỡi đã cong sẵn. Thổi /f/ là ra ngay /r/.',[['free','friː','miễn phí, rảnh','phờ-ri'],['from','frɒm','từ','phờ-rom'],['front','frʌnt','phía trước','phờ-rân'],['fresh','freʃ','tươi','phờ-rét']]],
+['gr','Cuống lưỡi chặn /ɡ/, môi tròn, lưỡi cong sẵn cho /r/. /ɡ/ chỉ là tiếng bật rất ngắn, rồi vào ngay /r/.',[['green','ɡriːn','màu xanh lá','gờ-rin'],['great','ɡreɪt','tuyệt vời','gờ-rết'],['group','ɡruːp','nhóm','gờ-rúp'],['grow','ɡrəʊ','lớn lên','gờ-râu']]],
+['pr','Mím môi cho /p/, môi tròn và lưỡi cong sẵn. Bật môi là trượt luôn vào /r/.',[['price','praɪs','giá','pờ-rai'],['print','prɪnt','in','pờ-rin'],['press','pres','ấn, ép','pờ-rét'],['product','ˈprɒdʌkt','sản phẩm','pờ-rô-đắc']]],
+['tr','/t/ và /r/ dính thành một tiếng gần như “ch” chu môi (train nghe gần “chrein”).',[['train','treɪn','tàu, đào tạo','tờ-rên'],['truck','trʌk','xe tải','tờ-rắc'],['try','traɪ','thử','tờ-rai'],['tree','triː','cái cây','tờ-ri']]],
+['thr','Đầu lưỡi thò ra giữa răng cho /θ/, rồi rút về cong lên thành /r/ ngay, không dừng ở giữa.',[['three','θriː','số ba','thờ-ri'],['throw','θrəʊ','ném','thờ-râu'],['through','θruː','xuyên qua','thờ-ru'],['thread','θred','sợi chỉ','thờ-rét']]],
+['shr','Chu môi cho /ʃ/, lưỡi cong sẵn. Từ tiếng “suỵt” trượt ngay sang /r/.',[['shrink','ʃrɪŋk','co lại','sờ-rinh'],['shred','ʃred','cắt vụn','sờ-rét'],['shrimp','ʃrɪmp','con tôm','sờ-rim'],['shrug','ʃrʌɡ','nhún vai','sờ-rắc']]]]],
+['s + phụ âm','Kéo /s/ ngắn rồi chuyển thẳng sang phụ âm sau. Lưu ý: sau /s/, các âm p, t, k không bật hơi (stop nghe gần “sđop”).',[
+['sp','Xì /s/ rồi mím môi luôn cho /p/, không có “ơ” giữa s và p.',[['speak','spiːk','nói','xờ-pích'],['spare','speə','dự phòng','xờ-pe'],['speed','spiːd','tốc độ','xờ-pít'],['space','speɪs','không gian','xờ-pết']]],
+['st','Xì /s/ rồi nâng đầu lưỡi chạm lợi luôn cho /t/. Lưỡi chỉ nhích lên một chút.',[['stop','stɒp','dừng','xờ-tóp'],['start','stɑːt','bắt đầu','xờ-tát'],['staff','stɑːf','nhân viên','xờ-táp'],['stock','stɒk','hàng tồn kho','xờ-tóc']]],
+['sk','Xì /s/ rồi nâng cuống lưỡi chặn /k/ luôn.',[['school','skuːl','trường học','xờ-kun'],['skill','skɪl','kỹ năng','xờ-kin'],['sky','skaɪ','bầu trời','xờ-kai'],['scale','skeɪl','cái cân, quy mô','xờ-kên']]],
+['sm','Xì /s/ rồi khép môi luôn cho /m/.',[['small','smɔːl','nhỏ','xờ-mo'],['smell','smel','mùi','xờ-men'],['smile','smaɪl','cười','xờ-mai'],['smoke','sməʊk','khói','xờ-mốc']]],
+['sn','Xì /s/ rồi đặt đầu lưỡi lên lợi cho /n/.',[['snow','snəʊ','tuyết','xờ-nâu'],['snack','snæk','đồ ăn vặt','xờ-nắc'],['snake','sneɪk','con rắn','xờ-nếch'],['sneeze','sniːz','hắt hơi','xờ-nít']]],
+['sw','Xì /s/ với môi đã chu tròn sẵn cho /w/.',[['switch','swɪtʃ','công tắc','xờ-quýt'],['sweet','swiːt','ngọt','xờ-quít'],['swim','swɪm','bơi','xờ-quim'],['sweep','swiːp','quét','xờ-quíp']]]]],
+['Ba phụ âm đầu','Ba phụ âm đọc liền một hơi trước nguyên âm. Tập từ phần sau trở ra: treet → street.',[
+['spl','s, p, l liền nhau. Môi mím cho p trong lúc đầu lưỡi đã chạm lợi cho l.',[['split','splɪt','tách ra','xờ-pờ-lít'],['splash','splæʃ','bắn tung toé','xờ-pờ-lát'],['splendid','ˈsplendɪd','lộng lẫy','xờ-pờ-len-đít'],['splice','splaɪs','nối ghép','xờ-pờ-lai']]],
+['spr','s, p, r liền nhau. Môi mím cho p mà vẫn hơi tròn, lưỡi cong sẵn cho r.',[['spring','sprɪŋ','mùa xuân, lò xo','xờ-pờ-rinh'],['spray','spreɪ','phun','xờ-pờ-rây'],['spread','spred','lan ra','xờ-pờ-rét'],['sprint','sprɪnt','chạy nước rút','xờ-pờ-rin']]],
+['str','s, t, r liền nhau. Phần “tr” nghe gần như “ch” chu môi: street nghe gần “s-chreet”.',[['street','striːt','đường phố','xờ-tờ-rít'],['strong','strɒŋ','mạnh','xờ-tờ-rong'],['stress','stres','căng thẳng','xờ-tờ-rét'],['strict','strɪkt','nghiêm khắc','xờ-tờ-rích']]],
+['scr','s, k, r liền nhau. Cuống lưỡi chặn k trong lúc môi tròn sẵn cho r.',[['screen','skriːn','màn hình','xờ-cờ-rin'],['screw','skruː','đinh vít','xờ-cờ-ru'],['scrap','skræp','phế liệu','xờ-cờ-ráp'],['scratch','skrætʃ','vết xước','xờ-cờ-rát']]],
+['squ','s, k, w liền nhau. Môi chu tròn sẵn cho w trước khi xì s.',[['square','skweə','hình vuông','xờ-cờ-que'],['squeeze','skwiːz','ép','xờ-cờ-quít'],['squad','skwɒd','tổ, đội','xờ-cờ-quót'],['squirrel','ˈskwɪrəl','con sóc','xờ-cờ-qui-rồ']]]]],
+['Phụ âm + w','Môi đã chu tròn cho /w/ ngay khi bật phụ âm đầu.',[
+['tw','Đầu lưỡi chạm lợi cho /t/, môi chu tròn sẵn. Bật /t/ là ra ngay /w/.',[['twelve','twelv','mười hai','tờ-oen'],['twenty','ˈtwenti','hai mươi','tờ-oen-ti'],['twice','twaɪs','hai lần','tờ-oai'],['twin','twɪn','sinh đôi','tờ-uyn']]],
+['qu','Chữ qu đọc /kw/. Cuống lưỡi chặn /k/, môi chu tròn sẵn cho /w/.',[['quick','kwɪk','nhanh','cờ-uých'],['quite','kwaɪt','khá là','cờ-oai'],['queen','kwiːn','nữ hoàng','cờ-uyn'],['quality','ˈkwɒləti','chất lượng','cờ-oa-li-ti']]]]],
+['Cụm phụ âm cuối','Đọc hết các phụ âm cuối trong cùng một nhịp. Mẹo: tập dần từ đầu ra cuối (be → bes → best). Mỗi lần thêm một phụ âm, miệng dừng ở âm cuối, không mở ra thêm “ơ”, không bỏ âm cuối cùng.',[
+['-st','Xì /s/ rồi đầu lưỡi chạm lợi cho /t/, dừng. /t/ cuối chỉ là tiếng ngắt rất nhẹ.',[['best','best','tốt nhất','bét-xờ'],['last','lɑːst','cuối cùng','lát-xờ'],['test','test','kiểm tra','tét-xờ'],['first','fɜːst','đầu tiên','phớt-xờ']]],
+['-nd','Đầu lưỡi chạm lợi cho /n/ và giữ nguyên chỗ đó, bật nhẹ thành /d/. Lưỡi không rời ra giữa n và d.',[['hand','hænd','bàn tay','hen-đờ'],['find','faɪnd','tìm','phai-đờ'],['send','send','gửi','xen-đờ'],['end','end','kết thúc','en-đờ']]],
+['-nt','Đầu lưỡi chạm lợi cho /n/, giữ nguyên, ngắt hơi thành /t/.',[['want','wɒnt','muốn','won-tờ'],['paint','peɪnt','sơn','pên-tờ'],['point','pɔɪnt','điểm','poi-tờ'],['plant','plɑːnt','nhà máy, cây','pờ-lan-tờ']]],
+['-nk','Chữ nk đọc /ŋk/: cuống lưỡi chạm vòm mềm cho /ŋ/, giữ nguyên, ngắt hơi thành /k/.',[['think','θɪŋk','nghĩ','thinh-cờ'],['bank','bæŋk','ngân hàng','beng-cờ'],['drink','drɪŋk','uống','đờ-rinh-cờ'],['tank','tæŋk','bồn chứa','teng-cờ']]],
+['-mp','Khép môi cho /m/, giữ môi khép, bật rất nhẹ thành /p/.',[['lamp','læmp','đèn','lem-pờ'],['pump','pʌmp','máy bơm','pâm-pờ'],['jump','dʒʌmp','nhảy','giâm-pờ'],['camp','kæmp','trại','kem-pờ']]],
+['-lt, -lk, -lp','Đọc /l/ cuối (lưỡi chạm lợi, âm hơi tối như “ô”), rồi chuyển sang /t/, /k/ hoặc /p/. Không bỏ /l/.',[['belt','belt','dây đai','ben-tờ'],['salt','sɔːlt','muối','xôn-tờ'],['milk','mɪlk','sữa','min-cờ'],['help','help','giúp','hen-pờ']]],
+['-ft','Thổi /f/ (răng chạm môi dưới) rồi đầu lưỡi chạm lợi cho /t/.',[['left','left','bên trái','lép-tờ'],['gift','ɡɪft','quà','gíp-tờ'],['soft','sɒft','mềm','xóp-tờ'],['shift','ʃɪft','ca làm','síp-tờ']]],
+['-pt, -ct','Khép môi (p) hoặc chặn cuống lưỡi (k), rồi ngắt luôn bằng /t/. Hai âm này rất nhẹ nhưng phải có.',[['kept','kept','đã giữ','kép-tờ'],['accept','əkˈsept','chấp nhận','ắc-xép-tờ'],['fact','fækt','sự thật','phéc-tờ'],['effect','ɪˈfekt','hiệu quả','i-phéc-tờ']]],
+['-sk','Xì /s/ rồi nâng cuống lưỡi chặn /k/, dừng.',[['ask','ɑːsk','hỏi','át-xờ-cờ'],['desk','desk','bàn làm việc','đét-xờ-cờ'],['risk','rɪsk','rủi ro','rít-xờ-cờ'],['task','tɑːsk','nhiệm vụ','tát-xờ-cờ']]],
+['-ts, -ks, -ps, -x','Âm chặn (t, k, p) rồi xì /s/ ngay, trong cùng một nhịp. Chữ x cuối đọc là /ks/.',[['parts','pɑːts','linh kiện','pát-xờ'],['works','wɜːks','làm việc (ngôi 3)','guốc-xờ'],['stops','stɒps','dừng (ngôi 3)','xờ-tóp-xờ'],['box','bɒks','cái hộp','bóc-xờ']]],
+['Ba phụ âm cuối','Ba phụ âm cuối liền nhau: next /kst/, tests /sts/, asked /skt/. Tập dần: nek → neks → nekst.',[['next','nekst','tiếp theo','nếch-xờ-tờ'],['text','tekst','văn bản','tếch-xờ-tờ'],['tests','tests','các bài kiểm tra','tét-xờ-tờ-xờ'],['asked','ɑːskt','đã hỏi','át-xờ-cờ-tờ']]]]]
+];
+const BL_HOW=`<div class="rsteps">
+<div><b>Một từ = một nhịp.</b> Gõ ngón tay xuống bàn một cái cho mỗi âm tiết. green, street, plant chỉ được gõ <b>một</b> cái. Gõ hai cái là đã chèn “ơ”.</div>
+<div><b>“Ơ” sinh ra khi miệng mở ra giữa hai phụ âm.</b> Sau phụ âm đầu, hàm giữ gần như khép, chỉ chuyển lưỡi hoặc môi sang âm thứ hai. Miệng chỉ mở ra khi đến nguyên âm.</div>
+<div><b>Đặt sẵn âm thứ hai.</b> Trước khi nói “g” trong green, cong lưỡi sẵn cho “r”. Trước khi nói “p” trong plan, đầu lưỡi đã chạm lợi cho “l”. Nhờ vậy hai phụ âm bật ra gần như cùng lúc.</div>
+<div><b>Phụ âm đầu chỉ là tiếng động, không có giọng.</b> Thì thầm phụ âm đó: “g” như tiếng hắng nhẹ chứ không phải “gờ”, “p” chỉ là tiếng bật môi chứ không phải “pờ”.</div>
+<div><b>Tập từ phần sau trở ra.</b> Nói phần có nguyên âm trước (reen), rồi gắn phụ âm đầu thì thầm vào ngay sát: g·reen, rồi green. Với cụm cuối thì tập từ đầu ra cuối: be → bes → best.</div>
+<div><b>Với s, f, l, r, m, n:</b> kéo dài âm đó rồi rút ngắn dần: “sssss-top” → “sss-top” → stop.</div>
+<div><b>Phụ âm cuối:</b> đưa lưỡi, môi đến đúng chỗ rồi <b>dừng</b>. Không thả thêm hơi thành “tờ”, “xờ”, “cờ”.</div>
+<div><b>Chậm không có nghĩa là tách.</b> Muốn nói chậm thì kéo dài nguyên âm (greeeen), không tách phụ âm ra.</div>
+<div><b>Ghi âm rồi bấm So sánh.</b> App đếm số nhịp trong giọng chị. Nếu báo nhiều nhịp hơn mục tiêu là chị đã chèn “ơ”. Làm lại bước 4–5 cho đến khi đúng.</div></div>`;
+
+function xKey(w,p,vn){const k='w:'+w,s=x=>String(x||'').replace(/[ˈˌ]/g,'');if(!ITEMS[k]){ITEMS[k]={k,w,p,vn,kind:'w'};return k}if(ITEMS[k].kind==='w'&&s(ITEMS[k].p)===s(p))return k;
+  const q='q:'+w;if(!ITEMS[q])ITEMS[q]={k:q,w,p,vn,kind:'w'};return q}
+function blKey(e){const k='c:'+e[0];if(!ITEMS[k])ITEMS[k]={k,w:e[0],p:e[1],vn:e[2]+' · '+sylOf(e[1])+' âm tiết · đừng đọc “'+e[3]+'”',kind:'w',strict:true};ITEMS[k].bl=true;return k}
+const CPL=[];CPG.forEach((g,gi)=>g[2].forEach((p,pi)=>{const ks=p[5].map(m=>[xKey(m[0],m[1],m[2]),xKey(m[3],m[4],m[5])]);
+  ks.forEach((kk,mi)=>{const m=p[5][mi];[[0,1],[1,0]].forEach(([a,b])=>{const it=ITEMS[kk[a]];(it.cp=it.cp||[]).push({o:m[b*3],me:a?p[1]:p[0],ot:a?p[0]:p[1],how:p[3],fin:p[0][0]==='−',has:a===0})})});
+  CPL.push({g:gi,i:pi,p,ks})}));
+const BLL=[];BLG.forEach((g,gi)=>g[2].forEach((c,ci)=>BLL.push({g:gi,i:ci,c,ks:c[2].map(blKey)})));
+const cpPct=ks=>ks.length?ks.reduce((a,k)=>a+best(k),0)/ks.length:0;
+function blChain(ipa,fin){const ph=phones(ipa),v=ph.map((x,i)=>VOWS.has(x)||(x==='j'&&i>0&&!VOWS.has(ph[i-1])));const out=[];
+  const f=v.indexOf(true),l=v.lastIndexOf(true);if(f<0)return [];
+  if(!fin&&f>=2){const n=f;out.push(ph.slice(n-1).join(''));for(let k=n-2;k>=0;k--)out.push(ph.slice(k,k+1).join('')+'·'+ph.slice(k+1).join(''));out.push(ph.join(''));}
+  else if(fin&&ph.length-1-l>=2){for(let k=l+1;k<=ph.length;k++)out.push(ph.slice(0,k).join(''))}
+  return out}
+let CV={m:null,i:null,from:'pairs'},CQ=null,CPHIT=null;
+(function(){const st=document.createElement('style');st.textContent=`
+.cptab{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 10px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;font-size:15px;margin:10px 0}
+.cptab .h{font-weight:800;font-size:20px;text-align:center}.cptab .l{color:var(--mute)}
+.cprow{display:flex;align-items:center;gap:8px;margin:18px 0 4px;flex-wrap:wrap}.cprow h3{margin:0;font-size:18px}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.chain span{background:var(--soft);border-radius:10px;padding:4px 10px;font-weight:700;font-size:17px}.chain i{color:var(--mute);font-style:normal}
+.bad1{background:color-mix(in srgb,var(--bad) 14%,transparent);border-radius:14px;padding:10px 12px;margin:8px 0}
+.good1{background:color-mix(in srgb,var(--ok) 16%,transparent);border-radius:14px;padding:10px 12px;margin:8px 0}
+.cpfix{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--card);border:1.5px dashed var(--bad)}
+`;document.head.appendChild(st)})();
+(function(){
+  const ap=document.querySelector('#v-pairs');if(ap&&!document.getElementById('v-cp')){const s=document.createElement('section');s.className='view';s.id='v-cp';ap.after(s)}
+  const _show=show;show=function(v){_show(v);if(v==='cp'){renderCP();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===CV.from))}};
+  const entry=()=>`<button class="les" data-a="xOpen" data-m="pair"><b>🔁 Sửa lỗi cặp phụ âm hay nhầm</b><span class="pct">${CPL.length} cặp</span><span class="muted">p/b, t/d, s/ʃ, θ/s, l/r, v/w, âm cuối… So khẩu hình, nghe chọn, ghi âm. Máy báo chị đang nhầm sang âm nào.</span></button>
+    <button class="les" data-a="xOpen" data-m="blend"><b>🔗 Ghép phụ âm: bl, gr, st, str, -nd…</b><span class="pct">${BLL.length} cụm</span><span class="muted">Đọc cụm phụ âm trong một nhịp, không chèn “ơ”. Tập từng bước, ghi âm đếm nhịp.</span></button>`;
+  const put=(el,id)=>{if(!el||el.querySelector('#'+id))return;const p=el.querySelector('h1+p');if(!p)return;const d=document.createElement('div');d.id=id;d.className='list';d.style.margin='14px 0';d.innerHTML=entry();p.after(d)};
+  const _rp=renderPairs;renderPairs=function(){_rp();put(document.getElementById('v-pairs'),'cpEntry')};
+  const _ri=renderIPA;renderIPA=function(){_ri();const r=document.getElementById('rEntry');if(r&&!r.querySelector('[data-a="xOpen"]'))r.insertAdjacentHTML('beforeend',entry())};
+  const _so=scoreOf;scoreOf=function(it,alts){const r=_so(it,alts);CPHIT=null;
+    if(it.cp&&r.s<1){const A=alts.map(a=>norm(a).split(' '));for(const c of it.cp){if(A.some(ws=>ws.includes(norm(c.o)))){CPHIT={k:it.k,c};break}}}
+    else if(it.bl&&r.s<1){const sp=alts.find(a=>norm(a).split(' ').filter(Boolean).length>it.w.split(/\s+/).length);if(sp)CPHIT={k:it.k,split:sp}}
+    return r};
+  const _fb=showFb;showFb=function(card,c,h){if(CPHIT&&card&&card.dataset&&card.dataset.k===CPHIT.k&&c){const x=CPHIT;CPHIT=null;
+    if(x.c){const q=x.c;h+=`<div class="cpfix"><b>Máy nghe thành “${esc(q.o)}”.</b> `+(q.fin?(q.has?'Chị đang nuốt mất âm cuối. ':'Từ này không có âm cuối đó. '):`Chị đang đọc /${esc(q.me)}/ giống /${esc(q.ot)}/. `)+`<br><b>Cách sửa:</b> ${esc(q.how)}<br><span class="muted">Bấm Ghi âm rồi So sánh để nghe giọng mẫu và giọng chị liền nhau.</span></div>`}
+    else h+=`<div class="cpfix"><b>Máy nghe thành nhiều tiếng: “${esc(x.split)}”.</b> Chị đang chèn “ơ” giữa các phụ âm. Thì thầm phụ âm đầu thật ngắn, đặt sẵn lưỡi cho âm thứ hai, gõ tay đúng một nhịp rồi nói lại.</div>`}
+    _fb(card,c,h)};
+})();
+function cpHead(t){return `<button class="back" data-a="xBack">‹ ${CV.i===null?(CV.from==='ipa'?'Phiên âm':'Cặp âm'):'Danh sách'}</button>`+t}
+function renderCP(){
+  const el=document.getElementById('v-cp');if(!el)return;
+  if(CV.m==='pair'){
+    if(CV.i===null){el.innerHTML=cpHead(`<h1>Sửa lỗi cặp phụ âm</h1><p class="muted">Mỗi cặp gồm hai âm người Việt hay đọc lẫn. Xem hai âm khác nhau ở môi, lưỡi, hơi, rung cổ. Nghe chọn cho tai quen, rồi nói và ghi âm từng từ. Nếu máy nghe ra từ kia, app chỉ cho chị cách sửa.</p>`)+
+      CPG.map((g,gi)=>`<h2>${esc(g[0])}</h2><p class="muted">${esc(g[1])}</p><div class="list">${CPL.filter(x=>x.g===gi).map(x=>{const n=CPL.indexOf(x),p=cpPct(x.ks.flat());return `<button class="les" data-a="xPair" data-i="${n}"><b>${x.p[0][0]==='−'?esc(x.p[0]==='−s'?'Đuôi -s: có hay mất':'Âm cuối: có hay bị nuốt'):'/'+esc(x.p[0])+'/ hay /'+esc(x.p[1])+'/'}</b><span class="pct ${cls(p)}">${p?Math.round(p*100)+'%':'mới'}</span><span class="muted">${esc(x.p[5].slice(0,3).map(m=>m[0]+' – '+m[3]).join(', '))}</span></button>`}).join('')}</div>`).join('');return}
+    const x=CPL[CV.i],p=x.p,fin=p[0][0]==='−',ka=KH[p[0]],kb=KH[p[1]];
+    el.innerHTML=cpHead(`<span class="muted" style="display:block;margin-top:10px">${esc(CPG[x.g][0])}</span><h1 style="margin-top:2px">${fin?(p[0]==='−s'?'Đuôi -s: có hay mất':'Âm cuối: có hay bị nuốt'):'/'+esc(p[0])+'/ hay /'+esc(p[1])+'/'}</h1>
+      <p><b>Khác nhau ở đâu:</b> ${esc(p[2])}</p>
+      ${ka&&kb?`<div class="cptab"><span></span><span class="h">/${esc(p[0])}/</span><span class="h">/${esc(p[1])}/</span>${['Môi','Lưỡi','Hơi','Rung cổ'].map((t,i)=>`<span class="l">${t}</span><span>${esc(ka[i])}</span><span>${esc(kb[i])}</span>`).join('')}</div>`:''}
+      <div class="good1"><b>Cách đọc cho đúng:</b> ${esc(p[3])}</div><div class="bad1"><b>Lỗi người Việt hay mắc:</b> ${esc(p[4])}</div>
+      <h2>1. Nghe chọn đúng từ</h2><div id="cpq"></div>
+      <h2>2. Nói và ghi âm từng cặp</h2>${R_HOW}
+      ${p[5].map((m,mi)=>`<div class="cprow"><h3>${esc(m[0])} ↔ ${esc(m[3])}</h3><button class="ib" data-a="xBoth" data-w="${esc(m[0])}|${esc(m[3])}">${IC.play}Nghe cả cặp</button></div>${pc(x.ks[mi][0])}${pc(x.ks[mi][1])}`).join('')}
+      <div class="rnav"><button class="ghost" data-a="xGo" data-p="${CV.i-1}" ${CV.i<=0?'disabled':''}>‹ Cặp trước</button><button class="ghost" data-a="xGo" data-p="${CV.i+1}" ${CV.i>=CPL.length-1?'disabled':''}>Cặp sau ›</button></div>`);
+    CQ={x,n:8,i:0,ok:0,q:null};cqNew();return}
+  if(CV.i===null){el.innerHTML=cpHead(`<h1>Ghép phụ âm</h1><p class="muted">Hai, ba phụ âm đứng liền nhau phải đọc trong <b>một nhịp</b>. Chị đọc kỹ cách làm dưới đây trước, rồi vào từng cụm để tập và ghi âm.</p>`)+
+    `<h2>Cách chữa đọc thừa âm tiết</h2>${BL_HOW}`+
+    BLG.map((g,gi)=>`<h2>${esc(g[0])}</h2><p class="muted">${esc(g[1])}</p><div class="rgrid">${BLL.filter(b=>b.g===gi).map(b=>{const n=BLL.indexOf(b),pp=cpPct(b.ks);return `<button class="rsym ${pp>=T()?'ok':''}" data-a="xBlend" data-i="${n}"><b style="font-size:20px">${esc(b.c[0])}</b><span>${esc(b.c[2][0][0])}</span><span>${pp?Math.round(pp*100)+'%':''}</span></button>`}).join('')}</div>`).join('');return}
+  const b=BLL[CV.i],c=b.c,e0=c[2][0],fin=c[0][0]==='-'||b.g===BLG.length-1,ch=blChain(e0[1],fin),n0=sylOf(e0[1]);
+  el.innerHTML=cpHead(`<span class="muted" style="display:block;margin-top:10px">${esc(BLG[b.g][0])}</span><h1 style="margin-top:2px">Ghép “${esc(c[0])}”</h1>
+    <p><b>Cách đọc:</b> ${esc(c[1])}</p>
+    <div class="good1"><b>Đúng:</b> ${esc(e0[0])} /${esc(e0[1])}/ = <b>${n0} nhịp</b> (gõ tay ${n0} cái).</div><div class="bad1"><b>Sai:</b> “${esc(e0[3])}” = ${e0[3].split('-').length} nhịp, vì đã chèn “ơ”.</div>
+    ${ch.length?`<h2>Tập dần từng bước</h2><p class="muted">${fin?'Nói phần đầu trước, mỗi lần thêm một phụ âm cuối. Miệng dừng ở âm cuối, không mở ra.':'Nói phần sau có nguyên âm trước, rồi gắn phụ âm đầu vào sát phía trước. Phụ âm đầu chỉ thì thầm, không có “ơ”.'}</p>
+    <div class="chain">${ch.map((s,i)=>(i?'<i>→</i>':'')+`<span>/${esc(s)}/</span>`).join('')}</div><p class="muted">Dấu · nghĩa là gắn sát vào, chưa cần nhanh. Lặp lại vài lần cho khoảng cách ngắn dần đến khi thành một tiếng.</p>`:''}
+    <h2>Nói và ghi âm</h2>${R_HOW}<div class="rnote">Mỗi từ dưới đây có mục tiêu số âm tiết. Khi chị Ghi âm rồi So sánh, app đếm nhịp trong giọng chị và báo nếu thừa.</div>
+    ${b.ks.map(k=>pc(k)).join('')}
+    <div class="rnav"><button class="ghost" data-a="xGo" data-p="${CV.i-1}" ${CV.i<=0?'disabled':''}>‹ Cụm trước</button><button class="ghost" data-a="xGo" data-p="${CV.i+1}" ${CV.i>=BLL.length-1?'disabled':''}>Cụm sau ›</button></div>`);
+}
+function cqNew(){const box=document.getElementById('cpq');if(!box||!CQ)return;
+  if(CQ.i>=CQ.n){box.innerHTML=`<div class="pairq"><b>Đúng ${CQ.ok}/${CQ.n}.</b> ${CQ.ok>=7?'Tai chị đã phân biệt tốt cặp này. Xuống phần 2 để nói và ghi âm.':'Nghe thêm một lượt nữa, chú ý đúng chỗ khác nhau ở bảng trên.'}<div class="row" style="margin-top:8px"><button class="ib" data-a="xQAgain">Nghe chọn lượt mới</button></div></div>`;return}
+  const ms=CQ.x.p[5],m=ms[Math.floor(Math.random()*ms.length)];CQ.q={m,pick:Math.random()<.5?0:1,done:false};
+  box.innerHTML=`<div class="pairq"><div class="muted">Câu ${CQ.i+1}/${CQ.n} · đúng ${CQ.ok}. Máy đọc một trong hai từ, chị chọn từ nghe được.</div>
+  <div class="row"><button class="ib mic" data-a="xQPlay">${IC.play}Nghe từ</button><button class="ib" data-a="xQSlow">${IC.slow}Chậm</button></div>
+  <div class="choices">${[0,1].map(c=>`<button class="choice" data-a="xQPick" data-c="${c}"><b>${esc(m[c*3])}</b><span>/${esc(m[c*3+1])}/</span><small>${esc(m[c*3+2])}</small></button>`).join('')}</div><div class="pfb"></div></div>`}
+const cqWord=()=>CQ.q.m[CQ.q.pick*3];
+function cqPick(c){const q=CQ&&CQ.q;if(!q||q.done)return;q.done=true;const ok=c===q.pick;if(ok)CQ.ok++;S.pairs.n++;if(ok)S.pairs.r++;bump();save();
+  const box=document.getElementById('cpq');box.querySelectorAll('.choice').forEach((b,i)=>{if(i===q.pick)b.classList.add('right');else if(i===c)b.classList.add('wrong')});
+  box.querySelector('.pfb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'Đúng rồi!':'Chưa đúng.'}</b> Từ vừa đọc là <b>${esc(cqWord())}</b>.${ok?'':' Nghe lại cả cặp để thấy chỗ khác nhau.'}</div>
+  <div class="row"><button class="ib" data-a="xBoth" data-w="${esc(q.m[0])}|${esc(q.m[3])}">${IC.play}Nghe cả cặp</button><button class="big" data-a="xQNext" style="flex:1">Câu tiếp ›</button></div>`}
+function speakSeq(ws,i){i=i||0;if(i>=ws.length)return;speak(ws[i],0.8);if(i+1<ws.length){const n=ws.length;let t=0;const w=()=>{if(++t>40)return;try{if(window.speechSynthesis&&speechSynthesis.speaking){setTimeout(w,150);return}}catch(e){}setTimeout(()=>speakSeq(ws,i+1),350)};setTimeout(w,400)}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(!/^x[A-Z]/.test(a))return;
+  if(a==='xOpen'){CV={m:b.dataset.m,i:null,from:document.getElementById('v-ipa')&&document.getElementById('v-ipa').classList.contains('show')?'ipa':'pairs'};show('cp');window.scrollTo(0,0)}
+  else if(a==='xPair'||a==='xBlend'){CV.i=+b.dataset.i;renderCP();window.scrollTo(0,0)}
+  else if(a==='xGo'){const n=+b.dataset.p,L=CV.m==='pair'?CPL:BLL;if(n>=0&&n<L.length){stopListen();CV.i=n;renderCP();window.scrollTo(0,0)}}
+  else if(a==='xBack'){stopListen();if(CV.i===null)show(CV.from);else{CV.i=null;renderCP()}window.scrollTo(0,0)}
+  else if(a==='xBoth')speakSeq(b.dataset.w.split('|'));
+  else if(a==='xQPlay'&&CQ&&CQ.q)speak(cqWord());
+  else if(a==='xQSlow'&&CQ&&CQ.q)speak(cqWord(),S.set.slow);
+  else if(a==='xQPick')cqPick(+b.dataset.c);
+  else if(a==='xQNext'){CQ.i++;cqNew();if(CQ.i<CQ.n)speak(cqWord())}
+  else if(a==='xQAgain'){CQ.i=0;CQ.ok=0;cqNew();speak(cqWord())}
+});
+
 /* ================= HỘI THOẠI TÌNH HUỐNG =================
    App đóng vai người đối diện, chị trả lời bằng giọng nói theo gợi ý.
    Không dùng AI hay máy chủ riêng: kịch bản soạn sẵn, chấm bằng bộ nhận giọng của Chrome. */
