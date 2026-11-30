@@ -2189,6 +2189,203 @@ function tkFree(btn){if(!TK||TK.done)return;if(btn.classList.contains('on')){sto
   })}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
   if(b.dataset.a==='tkFree')tkFree(b);else if(b.dataset.a==='frNext'){if(TK&&!TK.done&&TK.frAt===TK.i)tkNext()}else if(b.dataset.a==='frSay')speak(b.dataset.t,0.85)});
+/* ================= SHADOWING: TRUYỆN NGẮN, 2 TỐC ĐỘ, CHẤM PHÁT ÂM VÀ NGỮ ĐIỆU =================
+   Truyện tự soạn, tăng dần từ B1 lên B2. Mỗi câu: nghe chậm/nhanh, nhại theo, ghi âm (biểu đồ ngữ điệu), nói (chấm phát âm). */
+const SHLV=['B1','B1+','B2'];
+const STORIES=[
+{id:'st-day',lv:0,t:'A Day at the Factory',vn:'Một ngày ở nhà máy',s:[
+ ["My day at the factory starts at seven o'clock.","Một ngày của tôi ở nhà máy bắt đầu lúc bảy giờ."],
+ ["First, I check the production report from the night shift.","Đầu tiên, tôi kiểm tra báo cáo sản xuất của ca đêm."],
+ ["Then I walk around the lines and talk to the operators.","Sau đó tôi đi một vòng các line và nói chuyện với công nhân."],
+ ["At nine, we have a short meeting about quality and safety.","Chín giờ, chúng tôi họp ngắn về chất lượng và an toàn."],
+ ["In the afternoon, I usually answer emails from customers.","Buổi chiều, tôi thường trả lời email của khách hàng."],
+ ["Sometimes a machine breaks down, and we have to fix it quickly.","Đôi khi máy hỏng và chúng tôi phải sửa thật nhanh."],
+ ["It's a busy job, but I really enjoy it.","Công việc bận rộn nhưng tôi rất thích."]]},
+{id:'st-english',lv:0,t:'Learning English Every Day',vn:'Học tiếng Anh mỗi ngày',s:[
+ ["I started learning English again last month.","Tháng trước tôi bắt đầu học lại tiếng Anh."],
+ ["Every morning, I listen to a short story on my phone.","Mỗi sáng, tôi nghe một câu chuyện ngắn trên điện thoại."],
+ ["I repeat each sentence slowly, and then a little faster.","Tôi nhắc lại từng câu thật chậm, rồi nhanh hơn một chút."],
+ ["At first, it was difficult to copy the intonation.","Lúc đầu, bắt chước ngữ điệu thật khó."],
+ ["Now I can hear where the voice goes up and down.","Giờ tôi nghe được chỗ giọng lên và xuống."],
+ ["My colleagues say my pronunciation is much clearer.","Đồng nghiệp nói phát âm của tôi rõ hơn nhiều."],
+ ["I want to speak confidently with our foreign customers.","Tôi muốn nói chuyện tự tin với khách hàng nước ngoài."]]},
+{id:'st-lunch',lv:0,t:'Lunch in the Canteen',vn:'Bữa trưa ở căng tin',s:[
+ ["At twelve o'clock, the canteen gets very busy.","Mười hai giờ, căng tin rất đông."],
+ ["Today I had rice, fried fish and some vegetables.","Hôm nay tôi ăn cơm, cá rán và ít rau."],
+ ["I sat with two new workers from the packing area.","Tôi ngồi cùng hai công nhân mới ở khu đóng gói."],
+ ["They asked me how long I had worked here.","Họ hỏi tôi đã làm ở đây bao lâu."],
+ ["I told them about my first year at the company.","Tôi kể cho họ về năm đầu tiên của tôi ở công ty."],
+ ["We laughed a lot and forgot about the time.","Chúng tôi cười rất nhiều và quên cả giờ."],
+ ["After lunch, we all went back to work feeling happy.","Ăn trưa xong, ai cũng quay lại làm việc với tâm trạng vui vẻ."]]},
+{id:'st-machine',lv:0,t:'The New Machine',vn:'Chiếc máy mới',s:[
+ ["Last week, our factory got a new extruder from Germany.","Tuần trước, nhà máy chúng tôi nhận một máy đùn mới từ Đức."],
+ ["It is bigger, faster and uses less electricity.","Nó to hơn, nhanh hơn và tốn ít điện hơn."],
+ ["Two engineers came to install it and train our team.","Hai kỹ sư đến lắp đặt và đào tạo đội của chúng tôi."],
+ ["The control panel is in English, so I translated the instructions.","Bảng điều khiển bằng tiếng Anh nên tôi dịch hướng dẫn."],
+ ["On the first day, the machine stopped three times.","Ngày đầu tiên, máy dừng ba lần."],
+ ["The engineers changed some settings, and the problem was solved.","Các kỹ sư đổi vài thông số và vấn đề được giải quyết."],
+ ["Now it runs smoothly and produces fifty tonnes a day.","Giờ máy chạy êm và sản xuất năm mươi tấn mỗi ngày."]]},
+{id:'st-monday',lv:1,t:'A Busy Monday',vn:'Một sáng thứ Hai bận rộn',s:[
+ ["Monday morning started with a phone call from an angry customer.","Sáng thứ Hai bắt đầu bằng cuộc gọi của một khách hàng đang giận."],
+ ["He said that our last delivery had arrived two days late.","Anh ấy nói lô hàng vừa rồi đến muộn hai ngày."],
+ ["I apologised and promised to find out what had happened.","Tôi xin lỗi và hứa sẽ tìm hiểu chuyện gì đã xảy ra."],
+ ["The warehouse told me that the truck had broken down on the highway.","Kho báo rằng xe tải bị hỏng trên đường cao tốc."],
+ ["I called the customer back and explained the situation honestly.","Tôi gọi lại cho khách và giải thích thật lòng tình hình."],
+ ["To keep his trust, we offered free transport for his next order.","Để giữ lòng tin, chúng tôi miễn phí vận chuyển cho đơn tiếp theo."],
+ ["By the end of the day, he sounded much calmer and even thanked me.","Cuối ngày, anh ấy bình tĩnh hơn nhiều và còn cảm ơn tôi."]]},
+{id:'st-trip',lv:1,t:'My First Business Trip',vn:'Chuyến công tác đầu tiên',s:[
+ ["A few years ago, I went on my first business trip abroad.","Vài năm trước, tôi đi công tác nước ngoài lần đầu."],
+ ["I was nervous because I had never given a presentation in English.","Tôi lo lắng vì chưa bao giờ thuyết trình bằng tiếng Anh."],
+ ["On the plane, I practised my slides again and again.","Trên máy bay, tôi luyện đi luyện lại các trang trình chiếu."],
+ ["When I arrived, the customer welcomed me warmly at the airport.","Khi tôi đến, khách hàng đón tôi rất nồng hậu ở sân bay."],
+ ["The meeting was difficult at first, but they asked good questions.","Lúc đầu cuộc họp khó khăn, nhưng họ hỏi những câu rất hay."],
+ ["In the evening, they took me to a restaurant to try the local food.","Buổi tối, họ đưa tôi đến nhà hàng để thử món địa phương."],
+ ["That trip taught me that clear communication matters more than perfect grammar.","Chuyến đi đó dạy tôi rằng giao tiếp rõ ràng quan trọng hơn ngữ pháp hoàn hảo."]]},
+{id:'st-safety',lv:1,t:'The Safety Meeting',vn:'Buổi họp an toàn',s:[
+ ["Every Friday afternoon, we hold a safety meeting for all supervisors.","Chiều thứ Sáu nào chúng tôi cũng họp an toàn cho tất cả tổ trưởng."],
+ ["This week, we talked about a near miss that happened on line two.","Tuần này, chúng tôi nói về một sự cố suýt xảy ra ở line hai."],
+ ["A worker had tried to clean the cutter while it was still running.","Một công nhân đã vệ sinh máy cắt khi máy vẫn đang chạy."],
+ ["Fortunately, nobody was hurt, but it could have been very serious.","May là không ai bị thương, nhưng chuyện có thể đã rất nghiêm trọng."],
+ ["We decided to repair the guard and add a new warning sign.","Chúng tôi quyết định sửa tấm chắn và thêm biển cảnh báo mới."],
+ ["Each supervisor will also explain the rule to their team on Monday.","Mỗi tổ trưởng cũng sẽ giải thích quy định cho tổ của mình vào thứ Hai."],
+ ["A safe workplace is not luck; it is the result of good habits.","Nơi làm việc an toàn không phải nhờ may mắn, mà là kết quả của thói quen tốt."]]},
+{id:'st-tet',lv:1,t:'Tết in My Hometown',vn:'Tết ở quê',s:[
+ ["Tết is the most important holiday of the year in Vietnam.","Tết là ngày lễ quan trọng nhất trong năm ở Việt Nam."],
+ ["A week before the holiday, families clean and decorate their houses.","Một tuần trước Tết, các gia đình dọn dẹp và trang trí nhà cửa."],
+ ["My mother always cooks sticky rice cakes with pork and green beans.","Mẹ tôi luôn nấu bánh chưng với thịt lợn và đậu xanh."],
+ ["On the first morning, children wish their grandparents good health.","Sáng mùng một, con cháu chúc ông bà mạnh khỏe."],
+ ["Adults give them red envelopes with some lucky money inside.","Người lớn lì xì cho các cháu bao đỏ có tiền may mắn."],
+ ["We spend the next few days visiting relatives, friends and neighbours.","Mấy ngày sau chúng tôi đi thăm họ hàng, bạn bè và hàng xóm."],
+ ["When I go back to work, I always feel relaxed and full of energy.","Khi đi làm lại, tôi luôn thấy thư thái và tràn đầy năng lượng."]]},
+{id:'st-energy',lv:2,t:'Saving Energy at the Plant',vn:'Tiết kiệm điện ở nhà máy',s:[
+ ["Electricity is one of our biggest costs, so we started an energy saving project.","Điện là một trong những chi phí lớn nhất, nên chúng tôi bắt đầu dự án tiết kiệm năng lượng."],
+ ["First, we measured how many kilowatt hours each line used per tonne of product.","Đầu tiên, chúng tôi đo mỗi line dùng bao nhiêu kWh cho một tấn sản phẩm."],
+ ["The data showed that the older lines were wasting energy when they ran below full capacity.","Số liệu cho thấy các line cũ lãng phí điện khi chạy dưới công suất."],
+ ["We adjusted the production plan so that every line could run steadily at its best speed.","Chúng tôi điều chỉnh kế hoạch để line nào cũng chạy ổn định ở tốc độ tốt nhất."],
+ ["We also repaired air leaks and replaced old motors with more efficient ones.","Chúng tôi cũng sửa chỗ rò khí và thay động cơ cũ bằng loại hiệu suất cao hơn."],
+ ["After three months, our energy consumption per tonne had dropped by almost eight percent.","Sau ba tháng, điện năng mỗi tấn đã giảm gần tám phần trăm."],
+ ["The project proved that small, regular improvements can lead to big savings.","Dự án chứng minh rằng những cải tiến nhỏ, đều đặn có thể tiết kiệm rất lớn."]]},
+{id:'st-leader',lv:2,t:'Advice for a New Manager',vn:'Lời khuyên cho người quản lý mới',s:[
+ ["When I became a manager, I thought my job was to have all the answers.","Khi mới làm quản lý, tôi nghĩ việc của mình là phải biết hết mọi câu trả lời."],
+ ["I soon realised that the people on the shop floor often understood the problems better than I did.","Tôi sớm nhận ra người làm trực tiếp ở xưởng thường hiểu vấn đề rõ hơn tôi."],
+ ["So I started listening more carefully and asking open questions in every meeting.","Vì vậy tôi bắt đầu lắng nghe kỹ hơn và đặt câu hỏi mở trong mỗi cuộc họp."],
+ ["I also learned to give clear instructions and explain the reasons behind each decision.","Tôi cũng học cách giao việc rõ ràng và giải thích lý do của từng quyết định."],
+ ["When something goes wrong, I try to focus on the process rather than blaming people.","Khi có sự cố, tôi cố tập trung vào quy trình thay vì đổ lỗi cho người."],
+ ["Over time, my team became more confident and began suggesting their own improvements.","Dần dần, đội của tôi tự tin hơn và bắt đầu tự đề xuất cải tiến."],
+ ["Good leadership, I believe, is about helping others do their best work.","Theo tôi, lãnh đạo giỏi là giúp người khác làm tốt nhất công việc của họ."]]}
+];
+STORIES.forEach(st=>st.s.forEach((x,i)=>{const k='sh:'+st.id+':'+i;if(!ITEMS[k])ITEMS[k]={k,w:x[0],p:'',vn:x[1],kind:'s'}}));
+let SH={i:null,play:null,pos:0,loop:false,word:-1};
+const shKeys=st=>st.s.map((_,i)=>'sh:'+st.id+':'+i);
+const shPct=st=>{const ks=shKeys(st);return ks.reduce((a,k)=>a+best(k),0)/ks.length};
+const shInt=st=>{const ks=shKeys(st),m=S.inton||{};return ks.reduce((a,k)=>a+(m[k]||0),0)/ks.length};
+const shSpeed=()=>S.set.shsp||0.75;
+const SH_SPEEDS=[0.5,0.75,1,1.25];
+const shParts=st=>{const n=st.s.length,h=Math.ceil(n/2);return [[0,h-1],[h,n-1]]};
+/* ---- thời gian luyện tập (cả app) ---- */
+let shAct=Date.now();['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{shAct=Date.now()},{passive:true,capture:true}));
+setInterval(()=>{if(document.visibilityState!=='visible')return;const busy=SH.play&&!SH.play.paused;if(!busy&&Date.now()-shAct>90000)return;
+  const t=today();S.time=S.time||{};S.time[t]=(S.time[t]||0)+10;if(curView==='shadow'){S.shTime=S.shTime||{};S.shTime[t]=(S.shTime[t]||0)+10}
+  if(!S._tsave||Date.now()-S._tsave>30000){S._tsave=Date.now();save()}},10000);
+const fmtMin=sec=>{const m=Math.round((sec||0)/60);return m<60?m+' phút':Math.floor(m/60)+' giờ '+(m%60)+' phút'};
+function timeBars(){const t=today(),d=[];for(let i=6;i>=0;i--)d.push([t-i,Math.round(((S.time||{})[t-i]||0)/60)]);const mx=Math.max(10,...d.map(x=>x[1]));const W=300;
+  return `<svg viewBox="0 0 ${W} 90" style="width:100%;height:auto;display:block">${d.map(([day,m],i)=>{const h=Math.round(m/mx*58),x=i*(W/7)+8,dt=new Date(day*864e5);return `<rect x="${x}" y="${66-h}" width="${W/7-16}" height="${Math.max(2,h)}" rx="4" fill="${day===t?'var(--acc)':'var(--plum)'}" opacity="${day===t?1:.55}"/><text x="${x+(W/7-16)/2}" y="${64-h}" text-anchor="middle" font-size="10" fill="currentColor">${m||''}</text><text x="${x+(W/7-16)/2}" y="82" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">${dt.getUTCDate()}/${dt.getUTCMonth()+1}</text>`}).join('')}</svg>`}
+function statsHTML(){const t=today(),tot=Object.values(S.time||{}).reduce((a,b)=>a+b,0),wk=[0,1,2,3,4,5,6].reduce((a,i)=>a+((S.time||{})[t-i]||0),0),done=Object.keys(S.shDone||{}).length;
+  return `<div class="shsum" style="grid-template-columns:repeat(2,1fr)"><div><span class="muted">Hôm nay</span><b>${fmtMin((S.time||{})[t])}</b><span class="muted">shadowing ${fmtMin((S.shTime||{})[t])}</span></div><div><span class="muted">Học liên tục</span><b>${streak()} ngày</b><span class="muted">7 ngày qua ${fmtMin(wk)}</span></div><div><span class="muted">Bài shadowing hoàn thành</span><b>${done}/${STORIES.length}</b></div><div><span class="muted">Tổng thời gian luyện</span><b>${fmtMin(tot)}</b></div></div>
+  <div class="box" style="margin:8px 0"><span class="muted">Số phút luyện 7 ngày gần nhất</span>${timeBars()}</div>`}
+/* ---- hoàn thành bài ---- */
+function shCheckDone(k){const m=/^sh:(.+):\d+$/.exec(k);if(!m)return;const st=STORIES.find(x=>x.id===m[1]);if(!st)return;S.shDone=S.shDone||{};if(S.shDone[st.id])return;
+  const ks=shKeys(st);if(ks.every(x=>best(x)>0)&&shPct(st)>=0.7){S.shDone[st.id]=today();save();try{toast('🎉 Chị đã hoàn thành bài <b>'+esc(st.t)+'</b>. Bài đã được lưu vào danh sách hoàn thành.')}catch(e){}}}
+{const _rec=record;record=function(k,s){_rec(k,s);if(String(k).startsWith('sh:'))shCheckDone(k)}}
+(function(){const st=document.createElement('style');st.textContent=`
+.shbar{display:grid;gap:8px;margin:10px 0;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1.5px solid var(--line)}
+.shbar .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.shbar .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.subs{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:10px 0;max-height:46vh;overflow:auto}
+.subs .ln{padding:6px 8px;border-radius:10px;cursor:pointer;font-size:17px;line-height:1.5}
+.subs .ln small{display:block;color:var(--mute);font-size:13px}
+.subs .ln.cur{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.subs .ln .w.on{background:var(--acc);color:#fff;border-radius:4px}
+#v-shadow .pc.playing{outline:3px solid var(--acc);outline-offset:2px}
+#v-shadow.hide-en .subs .ln>span,#v-shadow.hide-en .pc .pw{filter:blur(6px)}
+#v-shadow.hide-vn .subs small,#v-shadow.hide-vn .pc .pp{visibility:hidden}
+.shsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.shsum div{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px;text-align:center}.shsum b{display:block;font-size:22px}.shsum span{display:block}
+`;document.head.appendChild(st)})();
+(function(){
+  const app=document.querySelector('#v-test');if(app&&!document.getElementById('v-shadow')){const s=document.createElement('section');s.className='view';s.id='v-shadow';app.after(s)}
+  const add=()=>{if(document.getElementById('shHome'))return;const ref=document.getElementById('tkHome')||document.querySelector('#v-home [data-a="session"]');if(!ref)return;const b=document.createElement('button');b.className='big alt';b.id='shHome';b.dataset.a='shOpen';b.innerHTML='🎧 Shadowing: nghe truyện và nói theo';ref.after(b)};add();
+  const _show=show;show=function(v){if(v!=='shadow')shStop(true);_show(v);if(v==='shadow')renderShadow();if(v==='home')add()};
+  if(typeof renderSent==='function'){const _rs=renderSent;renderSent=function(){_rs();const el=document.getElementById('v-sent'),p=el&&el.querySelector('h1+p');if(p&&!el.querySelector('#shEntry'))p.insertAdjacentHTML('afterend','<div id="shEntry" class="list" style="margin:12px 0"><button class="les" data-a="shOpen"><b>🎧 Shadowing: truyện ngắn B1 → B2</b><span class="pct">'+STORIES.length+' bài</span><span class="muted">Nghe 4 tốc độ, phụ đề chạy theo, nhại từng câu, chấm phát âm và ngữ điệu.</span></button></div>')}}
+  if(typeof renderProg==='function'){const _rp=renderProg;renderProg=function(){_rp();const el=document.getElementById('v-prog'),h=el&&el.querySelector('h1');if(h&&!el.querySelector('#tmStats')){const d=document.createElement('div');d.id='tmStats';d.innerHTML='<h2>Thời gian luyện tập</h2>'+statsHTML();h.after(d)}}}
+})();
+const SH_HOW=`<div class="rsteps">
+<div><b>Nghe hiểu trước.</b> Chọn tốc độ 0.75×, bấm <b>▶ Phát</b>, nhìn phụ đề chạy và bản dịch để hiểu ý.</div>
+<div><b>Nhại từng câu ở tốc độ chậm.</b> Bấm vào một câu trong phụ đề (hoặc nút Nghe ở thẻ câu), rồi bấm <b>Ghi âm</b> và nói lại y như mẫu: chỗ nhấn, chỗ lên xuống, chỗ ngắt. Nghe lại bản ghi, bấm <b>So sánh</b>, xem biểu đồ ngữ điệu.</div>
+<div><b>Chấm phát âm.</b> Bấm <b>Nói</b>: máy tô màu từng từ (xanh đúng, vàng gần đúng, đỏ chưa đúng). Bấm vào từ sai để luyện riêng.</div>
+<div><b>Lặp câu khó.</b> Bật <b>🔁 Lặp câu</b> để nghe đi nghe lại một câu, hoặc phát từng đoạn.</div>
+<div><b>Lên tốc độ 1× rồi 1.25×.</b> Nhại lại cả bài. Ngữ điệu đạt từ 75% là tốt.</div>
+<div><b>Nói cùng lúc (đeo tai nghe).</b> Bấm <b>🎧 Nói cùng lúc</b>: giọng mẫu phát và máy ghi âm chị cùng lúc.</div>
+<div><b>Thử thách.</b> Bật <b>Ẩn chữ</b> để chỉ nghe và nói theo.</div></div>`;
+function subsHTML(st){return st.s.map((x,i)=>`<div class="ln ${i===SH.pos?'cur':''}" data-a="shLine" data-i="${i}"><span>${x[0].split(/\s+/).map((w,j)=>`<span class="w" data-j="${j}">${esc(w)}</span>`).join(' ')}</span><small>${esc(x[1])}</small></div>`).join('')}
+function renderShadow(){const el=document.getElementById('v-shadow');if(!el)return;
+  if(SH.i===null){let next=-1;STORIES.forEach((st,i)=>{if(next<0&&!(S.shDone||{})[st.id])next=i});
+    el.innerHTML=`<button class="back" data-a="tab" data-v="home">‹ Hôm nay</button><h1>Shadowing</h1><p class="muted">Nghe truyện ngắn giọng Anh-Anh, phụ đề chạy theo, nhại từng câu ở 4 tốc độ. Máy chấm phát âm và so ngữ điệu với mẫu. Bài tăng dần từ B1 lên B2, chị học theo thứ tự.</p>
+    ${statsHTML()}
+    <details class="tkvoc"><summary>Cách luyện shadowing hiệu quả</summary>${SH_HOW}</details>`+
+    SHLV.map((lv,l)=>`<h2>Mức ${lv}</h2><p class="muted">${['Câu ngắn 8–12 từ, thì hiện tại và quá khứ đơn.','Câu dài hơn, có thì quá khứ hoàn thành, câu ghép.','Câu dài 15–20 từ, ý phức tạp, nói trôi chảy.'][l]}</p><div class="list">${STORIES.map((st,i)=>{if(st.lv!==l)return '';const p=shPct(st),it=shInt(st),dn=(S.shDone||{})[st.id];
+      return `<button class="les" data-a="shGo" data-i="${i}"><b>${i+1}. ${esc(st.t)}${dn?' · ✓ hoàn thành':i===next?' · ⭐ học tiếp':''}</b><span class="pct ${cls(p)}">${p?Math.round(p*100)+'%':'mới'}</span><span class="muted">${esc(st.vn)} · ${st.s.length} câu${it?' · ngữ điệu '+Math.round(it*100)+'%':''}${next>=0&&i>next&&!dn?' · nên học sau bài '+(next+1):''}</span></button>`}).join('')}</div>`).join('')+
+    `<p class="muted" style="font-size:13px;margin-top:16px">Chấm phát âm bằng bộ nhận diện giọng nói của Chrome, ngữ điệu và nhịp được phân tích ngay trên điện thoại. App không có AI chấm phát âm riêng và không gửi bản ghi âm lên máy chủ nào. Bài được tính hoàn thành khi chị đã nói đủ các câu và điểm phát âm trung bình từ 70%.</p>`;return}
+  const st=STORIES[SH.i],sp=shSpeed(),p=shPct(st),it=shInt(st),dn=(S.shDone||{})[st.id],pl=SH.play,playing=pl&&!pl.paused;
+  el.innerHTML=`<button class="back" data-a="shBack">‹ Danh sách truyện</button><span class="muted" style="display:block;margin-top:10px">Mức ${SHLV[st.lv]} · bài ${SH.i+1}/${STORIES.length}${dn?' · ✓ đã hoàn thành':''}</span><h1 style="margin-top:2px">${esc(st.t)}</h1><p class="muted">${esc(st.vn)}</p>
+  <div class="shsum"><div><span class="muted">Phát âm</span><b>${p?Math.round(p*100)+'%':'–'}</b></div><div><span class="muted">Ngữ điệu</span><b>${it?Math.round(it*100)+'%':'–'}</b></div></div>
+  <div class="shbar"><div class="r"><button class="ib mic" data-a="shPlay">${playing?'⏸ Tạm dừng':pl&&pl.paused?'▶ Phát tiếp':'▶ Phát'}</button><button class="ib" data-a="shPrev">⏮</button><button class="ib" data-a="shNext">⏭</button><button class="chip ${SH.loop?'on':''}" data-a="shLoop">🔁 Lặp câu</button><span class="muted">Câu ${SH.pos+1}/${st.s.length}</span></div>
+   <div class="r"><span class="muted">Tốc độ</span>${SH_SPEEDS.map(v=>`<button class="chip ${Math.abs(sp-v)<0.01?'on':''}" data-a="shSp" data-v="${v}">${v}×</button>`).join('')}</div>
+   <div class="r">${shParts(st).map((r,j)=>`<button class="chip" data-a="shPart" data-a0="${r[0]}" data-a1="${r[1]}">Đoạn ${j+1} (câu ${r[0]+1}–${r[1]+1})</button>`).join('')}<button class="chip ${el.classList.contains('hide-en')?'on':''}" data-a="shHide" data-c="hide-en">Ẩn chữ</button><button class="chip ${el.classList.contains('hide-vn')?'on':''}" data-a="shHide" data-c="hide-vn">Ẩn dịch</button></div></div>
+  <h2 style="margin-top:6px">Phụ đề</h2><p class="muted" style="margin-top:0">Bấm vào câu bất kỳ để nghe lại câu đó.</p><div class="subs">${subsHTML(st)}</div>
+  <details class="tkvoc"><summary>Cách luyện</summary>${SH_HOW}</details>
+  <h2>Nhại và chấm từng câu</h2>
+  ${shKeys(st).map((k,i)=>`<div class="muted" style="margin:14px 0 2px;font-weight:700">Câu ${i+1}/${st.s.length}</div>`+pc(k)).join('')}
+  <div class="rnav"><button class="ghost" data-a="shGo" data-i="${SH.i-1}" ${SH.i<=0?'disabled':''}>‹ Bài trước</button><button class="ghost" data-a="shGo" data-i="${SH.i+1}" ${SH.i>=STORIES.length-1?'disabled':''}>Bài sau ›</button></div>`;
+  el.querySelectorAll('.pc[data-k^="sh:"]').forEach(c=>{const r=c.querySelector('.row');if(r&&!r.querySelector('[data-a="shBoth"]'))r.insertAdjacentHTML('beforeend',`<button class="ib" data-a="shBoth">🎧 Nói cùng lúc</button>`)});
+  shMark();
+}
+function shMark(){const el=document.getElementById('v-shadow');if(!el||SH.i===null)return;el.querySelectorAll('.subs .ln').forEach((l,i)=>{l.classList.toggle('cur',i===SH.pos);l.querySelectorAll('.w').forEach((w,j)=>w.classList.toggle('on',i===SH.pos&&j===SH.word))});
+  el.querySelectorAll('.pc[data-k^="sh:"]').forEach((c,i)=>c.classList.toggle('playing',!!(SH.play&&!SH.play.paused)&&i===SH.pos));
+  const pb=el.querySelector('[data-a="shPlay"]');if(pb)pb.textContent=SH.play&&!SH.play.paused?'⏸ Tạm dừng':SH.play&&SH.play.paused?'▶ Phát tiếp':'▶ Phát';
+  const ct=el.querySelector('.shbar .r .muted');if(ct)ct.textContent='Câu '+(SH.pos+1)+'/'+STORIES[SH.i].s.length;
+  const cur=el.querySelector('.subs .ln.cur'),box=el.querySelector('.subs');if(cur&&box){const t=cur.offsetTop-box.offsetTop-box.clientHeight/3;if(Math.abs(box.scrollTop-t)>20)box.scrollTop=t}}
+/* nói một câu, báo từng từ (onboundary nếu máy hỗ trợ, nếu không thì ước lượng theo thời gian) */
+function shSay(text,rate,onWord,onEnd){let done=false,gotB=false,tm=[];const fin=()=>{if(done)return;done=true;tm.forEach(clearTimeout);onEnd&&onEnd()};
+  const ws=text.split(/\s+/),starts=[];let c=0;ws.forEach(w=>{starts.push(c);c+=w.length+1});
+  const est=Math.max(1500,(c/14)*1000/rate);
+  const plan=()=>{let acc=0;ws.forEach((w,j)=>{tm.push(setTimeout(()=>{if(!gotB&&!done)onWord(j)},acc));acc+=(w.length+1)/c*est})};
+  if(hasSS&&pickV()){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=S.set.acc;u.voice=pickV();u.rate=rate;
+      u.onstart=()=>{ssOK=true;plan()};u.onboundary=ev=>{if(ev.name&&ev.name!=='word')return;gotB=true;let j=0;for(let k=0;k<starts.length;k++)if(starts[k]<=ev.charIndex)j=k;onWord(j)};
+      u.onend=fin;u.onerror=fin;setTimeout(()=>speechSynthesis.speak(u),60);tm.push(setTimeout(fin,est+4000));return}catch(e){}}
+  speak(text,rate);plan();tm.push(setTimeout(fin,est+600))}
+function shStop(hard){const p=SH.play;if(p){p.stop=true;SH.play=null}try{speechSynthesis.cancel()}catch(e){}SH.word=-1;if(!hard)shMark()}
+function shRun(from,to){shStop(true);const job={stop:false,paused:false,to};SH.play=job;SH.pos=from;
+  const st=STORIES[SH.i];const step=()=>{if(job.stop||job.paused)return;if(SH.pos>job.to||SH.pos>=st.s.length){SH.play=null;SH.word=-1;SH.pos=Math.min(job.to,st.s.length-1);shMark();return}
+    SH.word=-1;shMark();shSay(st.s[SH.pos][0],shSpeed(),j=>{if(job.stop||job.paused)return;SH.word=j;shMark()},()=>{if(job.stop||job.paused)return;SH.word=-1;shMark();
+      setTimeout(()=>{if(job.stop||job.paused)return;if(!SH.loop)SH.pos++;step()},shSpeed()<0.9?900:500)})};step()}
+function shPause(){const p=SH.play;if(!p)return;p.paused=true;try{speechSynthesis.cancel()}catch(e){}SH.word=-1;shMark()}
+function shResume(){const p=SH.play;if(!p)return;shRun(SH.pos,p.to)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(b.closest('#v-shadow')&&(a==='say'||a==='slow')){const card=b.closest('.pc'),it=card&&ITEMS[card.dataset.k];if(it){e.stopImmediatePropagation();shStop();speak(it.w,a==='slow'?0.5:shSpeed())}return}
+  if(!/^sh[A-Z]/.test(a))return;const st=SH.i!==null?STORIES[SH.i]:null;
+  if(a==='shOpen'){SH.i=null;show('shadow');window.scrollTo(0,0)}
+  else if(a==='shGo'){const n=+b.dataset.i;if(n>=0&&n<STORIES.length){shStop(true);stopListen();SH.i=n;SH.pos=0;renderShadow();window.scrollTo(0,0)}}
+  else if(a==='shBack'){shStop(true);stopListen();SH.i=null;renderShadow();window.scrollTo(0,0)}
+  else if(a==='shSp'){S.set.shsp=+b.dataset.v;save();document.querySelectorAll('#v-shadow [data-a="shSp"]').forEach(x=>x.classList.toggle('on',x===b));if(SH.play&&!SH.play.paused)shRun(SH.pos,SH.play.to)}
+  else if(a==='shPlay'){if(!st)return;if(SH.play&&!SH.play.paused)shPause();else if(SH.play&&SH.play.paused)shResume();else shRun(SH.pos>=st.s.length-1&&!SH.loop?0:SH.pos,st.s.length-1)}
+  else if(a==='shPrev'||a==='shNext'){if(!st)return;SH.pos=Math.max(0,Math.min(st.s.length-1,SH.pos+(a==='shNext'?1:-1)));if(SH.play&&!SH.play.paused)shRun(SH.pos,SH.play.to);else{shStop(true);shMark()}}
+  else if(a==='shLoop'){SH.loop=!SH.loop;b.classList.toggle('on',SH.loop)}
+  else if(a==='shLine'){if(!st)return;const i=+b.dataset.i;shRun(i,SH.loop?st.s.length-1:i)}
+  else if(a==='shPart'){shRun(+b.dataset.a0,+b.dataset.a1)}
+  else if(a==='shHide'){const el=document.getElementById('v-shadow');el.classList.toggle(b.dataset.c);b.classList.toggle('on')}
+  else if(a==='shBoth'){const card=b.closest('.pc'),it=ITEMS[card.dataset.k],rb=card.querySelector('[data-a="rec"]');if(!it||!rb)return;shStop();
+    if(rb.classList.contains('on')){rb.click();return}doRec(rb,card);setTimeout(()=>speak(it.w,shSpeed()),700)}
+},true);
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
