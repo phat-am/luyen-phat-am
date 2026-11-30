@@ -1074,6 +1074,70 @@ ${front}<text x="${FX}" y="${FY+34}" class="kt" fill="#555" text-anchor="middle"
 <text x="${FX}" y="124" class="kt" fill="#666" text-anchor="middle">${{stop:'chặn rồi bật',fric:'hơi xì qua khe',aff:'chặn rồi xì',nasal:'hơi ra mũi',lat:'hơi ra 2 bên',appr:'lướt, không chạm',glot:'thở ra từ họng'}[c.m]}</text>
 </svg>`}
 (function(){const st=document.createElement('style');st.textContent=`.khfig{margin:10px 0;border-radius:16px;overflow:hidden}.khfig svg{width:100%}.khgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin:10px 0}`;document.head.appendChild(st)})();
+/* ================= HÌNH KHẨU HÌNH NGUYÊN ÂM =================
+   Lưỡi cao/thấp, trước/sau; môi dẹt/tự nhiên/tròn; độ mở miệng; bản đồ nguyên âm; nguyên âm đôi có mũi tên lướt. */
+const KHV0={'iː':[0,0.1,'spread',1],'ɪ':[0.7,0.45,'spread',0],e:[1.6,0.2,'neutral',0],'æ':[2.8,0.35,'wide',0],'ʌ':[2.3,1.2,'neutral',0],'ɑː':[3,1.85,'open',1],
+ 'ɒ':[2.75,2,'roundO',0],'ɔː':[1.7,2,'round',1],'ʊ':[0.7,1.55,'roundL',0],'uː':[0.15,1.7,'round',1],'ə':[1.5,1,'neutral',0],'ɜː':[1.5,1,'neutral',1],a:[2.9,0.7,'wide',0]};
+const KHV={'iː':['iː'],'ɪ':['ɪ'],e:['e'],'æ':['æ'],'ʌ':['ʌ'],'ɑː':['ɑː'],'ɒ':['ɒ'],'ɔː':['ɔː'],'ʊ':['ʊ'],'uː':['uː'],'ə':['ə'],'ɜː':['ɜː'],
+ 'eɪ':['e','ɪ'],'aɪ':['a','ɪ'],'ɔɪ':['ɔː','ɪ'],'aʊ':['a','ʊ'],'əʊ':['ə','ʊ'],'ɪə':['ɪ','ə'],'eə':['e','ə'],'ʊə':['ʊ','ə']};
+const VLIP={spread:'môi dẹt, kéo sang hai bên',neutral:'môi tự nhiên, thả lỏng',wide:'miệng mở rộng, môi hơi kéo',open:'há to, môi tự nhiên',round:'môi chu tròn',roundO:'môi tròn, mở rộng',roundL:'môi tròn nhẹ, lỏng'};
+const VLS={spread:'môi dẹt',neutral:'môi thả lỏng',wide:'mở rộng',open:'há to',round:'môi tròn',roundO:'tròn, há rộng',roundL:'tròn nhẹ'};
+function vTongue(v){const [h,b]=v,X=104+b*24,Y=85+h*8.3;return [[64,117+h*1.5],[(64+X)/2-4,Y+8+(X-64)*0.06],[X,Y],[X+(168-X)*0.55,Y+9+(2-b)*2],[170,124]]}
+function vLips(v){const [h,,l]=v,o=h*2.6;
+  const u=l.startsWith('round')?[[46,80],[33,91],[36,99-o*0.3]]:l==='spread'?[[46,80],[41,92],[44,98]]:[[46,80],[39,91],[42,98]];
+  const lo=l.startsWith('round')?[[36,104+o*0.6],[33,114+o*0.7],[46,126]]:l==='spread'?[[45,106+o*0.5],[42,116+o*0.6],[46,126]]:[[43,104+o],[40,114+o],[46,126]];
+  return [u,lo]}
+function vFront(v,FX,FY,sc){const [h,,l]=v;sc=sc||1;const op=(3+h*4.2)*sc,lipF='#c9645f',mouth='#5a1f22';
+  if(l.startsWith('round')){const r=(l==='roundO'?10:l==='roundL'?8:6)*sc+h*1.5*sc;return `<ellipse cx="${FX}" cy="${FY}" rx="${r+8*sc}" ry="${r+8*sc}" fill="${lipF}"/><ellipse cx="${FX}" cy="${FY}" rx="${r}" ry="${r*0.95}" fill="${mouth}"/>`}
+  const w=(l==='spread'?31:l==='wide'?29:25)*sc;
+  return `<path d="M${FX-w-6*sc},${FY} Q${FX},${FY-op-10*sc} ${FX+w+6*sc},${FY} Q${FX},${FY+op+12*sc} ${FX-w-6*sc},${FY}Z" fill="${lipF}"/><path d="M${FX-w},${FY} Q${FX},${FY-op-2} ${FX+w},${FY} Q${FX},${FY+op+2} ${FX-w},${FY}Z" fill="${mouth}"/><rect x="${FX-w*0.55}" y="${FY-op+0.5}" width="${w*1.1}" height="${Math.max(2.5,Math.min(5*sc,op*0.6))}" rx="1.2" fill="#fff"/>`}
+function vChart(pts,x0,y0,W,H,big){const tl=[x0,y0],tr=[x0+W,y0],br=[x0+W,y0+H],bl=[x0+W*0.42,y0+H];
+  const at=v=>{const f=v[0]/3,lx=tl[0]+(bl[0]-tl[0])*f;return [lx+(tr[0]-lx)*(v[1]/2),y0+f*H]};
+  let s=`<path d="M${tl} L${tr} L${br} L${bl} Z" fill="#fff" stroke="#c9b8aa" stroke-width="1.2"/><path d="M${x0+W*0.5},${y0} L${x0+W*0.71},${y0+H}" stroke="#e5d9cf"/><path d="M${x0+W*0.14},${y0+H/3} L${x0+W},${y0+H/3} M${x0+W*0.28},${y0+H*2/3} L${x0+W},${y0+H*2/3}" stroke="#eee3da"/>`;
+  s+=`<text x="${x0+(big?40:0)}" y="${y0-4}" font-size="${big?10:9}" fill="#8a7a6e">trước</text><text x="${x0+W}" y="${y0-4}" font-size="${big?10:9}" fill="#8a7a6e" text-anchor="end">sau</text><text x="${x0-3}" y="${y0+6}" font-size="${big?10:9}" fill="#8a7a6e" text-anchor="end">cao</text><text x="${bl[0]-3}" y="${y0+H}" font-size="${big?10:9}" fill="#8a7a6e" text-anchor="end">thấp</text>`;
+  if(pts){const P=pts.map(at);if(P.length>1)s+=`<path d="M${P[0]} L${P[1]}" stroke="#e0452b" stroke-width="2.2" marker-end="url(#kh-ar2)"/>`;
+    s+=`<circle cx="${P[0][0]}" cy="${P[0][1]}" r="${big?6:4.5}" fill="#e0452b"/>`+(P[1]?`<circle cx="${P[1][0]}" cy="${P[1][1]}" r="3" fill="none" stroke="#e0452b" stroke-width="1.6"/>`:'')}
+  return {s,at}}
+function khVSVG(sym,size){const seq=KHV[sym];if(!seq)return '';const W=size||320,v=seq.map(k=>KHV0[k]),d=v.length>1,a=v[0],b=v[1];
+  const T=vTongue(a),[lu,ll]=vLips(a);
+  const lip=p=>`M${p[0][0]+6},${p[0][1]} Q${p[1][0]-2},${p[1][1]} ${p[2][0]},${p[2][1]} L${p[2][0]+10},${p[2][1]} Q${p[1][0]+10},${p[1][1]} ${p[0][0]+10},${p[0][1]} Z`;
+  const tongue=khPath(T)+` L171,200 L120,170 Q80,150 ${T[0][0]-4},${T[0][1]+8} Z`;
+  let extra='';if(d){const T2=vTongue(b);extra=`<path d="${khPath(T2)}" fill="none" stroke="#a83a52" stroke-width="2" stroke-dasharray="4 3"/><path d="M${T[2][0]},${T[2][1]+6} L${T2[2][0]},${T2[2][1]+6}" stroke="#e0452b" stroke-width="2.4" marker-end="url(#kh-ar2)"/>`}
+  const lowJaw=a[0]*3.5,FX=262,md=(k,py)=>((py+T[k][1])/2).toFixed(1),lm=((lu[2][1]+ll[0][1])/2).toFixed(1);
+  const ch=vChart(v.map(x=>[x[0],x[1]]),222,16,82,52);
+  const front=d?`${vFront(a,236,100,0.7)}<path d="M252,100 L268,100" stroke="#e0452b" stroke-width="2" marker-end="url(#kh-ar2)"/>${vFront(b,288,100,0.7)}`:vFront(a,FX,100);
+  const H3=x=>x[0]<1?'cao':x[0]<2.2?'giữa':'thấp',B3=x=>x[1]<0.7?'trước':x[1]<1.4?'giữa':'sau';
+  const l1=d?`lướt /${seq[0]}/ → /${seq[1]}/`:`lưỡi ${H3(a)}, ${B3(a)}`,l2=d?(a[2]===b[2]?VLS[a[2]]:`${VLS[a[2]].replace('môi ','')} → ${VLS[b[2]].replace('môi ','')}`):`${VLS[a[2]]} · ${a[3]?'âm dài':'âm ngắn'}`;
+  return `<svg viewBox="0 0 320 210" width="${W}" style="max-width:100%;height:auto;display:block" role="img" aria-label="Khẩu hình nguyên âm /${sym}/">
+<style>.kt{font:600 11px system-ui,sans-serif}</style>
+<defs><marker id="kh-ar2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e0452b"/></marker></defs>
+<rect x="0" y="0" width="320" height="210" rx="16" fill="#fbf6f1"/>
+<path d="M78,6 C62,14 56,30 52,44 L28,66 L44,74 L46,80 L46,${126+lowJaw} C46,${140+lowJaw} 50,${152+lowJaw} 62,${160+lowJaw} C74,170 90,176 100,206 L200,206 L200,6 Z" fill="#f6dccb"/>
+<path d="M64,66 C100,58 150,56 178,60 C188,64 190,72 186,80 L186,206 L176,206 C176,170 176,140 172,124 Z" fill="#fff" opacity=".55"/>
+<path d="M44,70 C80,62 130,58 176,62" stroke="#c8a48e" stroke-width="1.4" fill="none"/>
+<path d="M62,90 C68,82 76,79 86,77 C104,74 124,74 138,76" stroke="#8a5a44" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+<path d="M138,76 C155,74 170,70 184,68" stroke="#b5645a" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M186,62 L188,206" stroke="#c8a48e" stroke-width="2"/>
+<path d="M54,86 L64,88 L63,104 L57,105 Z" fill="#fff" stroke="#9d8b7e" stroke-width="1.2"/>
+<path d="M57,${118+lowJaw} L63,${118+lowJaw} L64,${134+lowJaw} L55,${133+lowJaw} Z" fill="#fff" stroke="#9d8b7e" stroke-width="1.2"/>
+<path d="${tongue}" fill="#e88a9a" stroke="#c45d6e" stroke-width="1.4"/>${extra}
+<path d="${lip(lu)}" fill="#d0706b"/><path d="${lip(ll)}" fill="#d0706b"/>
+<path d="M181,192 C181,160 181,128 162,${md(3,73)} C150,${md(3,73)} 128,${md(2,74)} 112,${md(2,74)} C96,${md(2,74)} 90,${md(1,78)} 80,${md(1,78)} C68,${md(1,78)} 64,${lm} 56,${lm} L24,${lm}" fill="none" stroke="#1e7be0" stroke-width="2.2" stroke-opacity=".7"/>
+<path d="M174,178 l4,-5 l4,5 l4,-5 l4,5 l4,-5 l4,5" fill="none" stroke="#e08a00" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="10" y="200" class="kt" fill="#555">nhìn nghiêng</text>
+${ch.s}${front}
+<text x="${FX}" y="150" class="kt" fill="#333" text-anchor="middle" style="font-size:28px;font-weight:800">/${sym}/</text>
+<text x="${FX}" y="171" class="kt" fill="#555" text-anchor="middle">${l1}</text>
+<text x="${FX}" y="187" class="kt" fill="#555" text-anchor="middle" style="font-size:10.5px">${l2}</text>
+</svg>`}
+function khFig(sym){return KHC[sym]?khSVG(sym):KHV[sym]?khVSVG(sym):''}
+function vowelMap(){const ks=['iː','ɪ','e','æ','ʌ','ɑː','ɒ','ɔː','ʊ','uː','ə','ɜː'];const ch=vChart(null,40,28,250,140,true);
+  const off={'ə':[-13,0],'ɜː':[13,0],'ɑː':[-18,6],'ɒ':[8,-12],'uː':[8,2],'ʊ':[-10,6],'iː':[14,8]};
+  return `<svg viewBox="0 0 320 200" style="width:100%;height:auto;display:block" role="img" aria-label="Bản đồ nguyên âm"><rect width="320" height="200" rx="16" fill="#fbf6f1"/>
+  <defs><marker id="kh-ar2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e0452b"/></marker></defs>${ch.s}
+  ${ks.map(k=>{const v=KHV0[k],p=ch.at([v[0],v[1]]),o=off[k]||[0,0],rd=v[2].startsWith('round');return `<g data-a="rVow" data-s="${k}"><circle cx="${p[0]+o[0]}" cy="${p[1]+o[1]}" r="14" fill="${rd?'#fde3cf':'#e4ecfb'}" stroke="${rd?'#e08a00':'#1e7be0'}" stroke-width="1.5"/><text x="${p[0]+o[0]}" y="${p[1]+o[1]+5}" text-anchor="middle" font-size="13" font-weight="800" fill="#333">${k}</text></g>`}).join('')}
+  <text x="160" y="192" text-anchor="middle" font-size="10.5" fill="#666"><tspan fill="#1e7be0">● xanh: môi dẹt/tự nhiên</tspan>   <tspan fill="#e08a00">● cam: môi tròn</tspan></text></svg>`}
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-a="rVow"]');if(!g)return;const x=SYMS.find(y=>y.sym===g.dataset.s);if(!x)return;RV={m:'snd',g:x.g,i:x.i};renderRule();window.scrollTo(0,0)});
 /* ================= QUY LUẬT PHÁT ÂM + 44 ÂM =================
    Nội dung tự soạn bằng tiếng Việt; phiên âm Anh-Anh theo quy ước của Oxford Learner's Dictionaries,
    bảng 44 âm theo British Council. Mỗi ví dụ dùng thẻ luyện có sẵn: Nghe, Chậm, Ghi âm, So sánh, Nói. */
@@ -1231,12 +1295,12 @@ function renderRule(){
   if(RV.m==='snd'){
     if(RV.i===null){
       el.innerHTML=back+`<h1>44 âm tiếng Anh</h1><p class="muted">Theo bảng âm British Council và phiên âm Oxford (giọng Anh-Anh). Bấm vào một âm để xem cách đặt miệng và luyện đối chiếu với giọng mẫu.</p>
-      <div class="rnote">Hay đọc thừa âm tiết, chèn “ơ” sau phụ âm? Mở mục <b>Quy luật đọc chữ</b>, phần đầu tiên <b>“Phụ âm: không thêm âm tiết”</b>.</div><div class="rnote">Mẹo phân biệt <b>hữu thanh</b> và <b>vô thanh</b>: đặt tay lên cổ. Cổ rung là hữu thanh (b, d, ɡ, v, z…). Không rung là vô thanh (p, t, k, f, s…).</div>`+
+      <div class="rnote">Hay đọc thừa âm tiết, chèn “ơ” sau phụ âm? Mở mục <b>Quy luật đọc chữ</b>, phần đầu tiên <b>“Phụ âm: không thêm âm tiết”</b>.</div><div class="rnote">Mẹo phân biệt <b>hữu thanh</b> và <b>vô thanh</b>: đặt tay lên cổ. Cổ rung là hữu thanh (b, d, ɡ, v, z…). Không rung là vô thanh (p, t, k, f, s…).</div><h2>Bản đồ nguyên âm</h2><p class="muted">Vị trí cao nhất của lưỡi khi đọc mỗi nguyên âm: bên trái là lưỡi đưa ra trước, bên phải là lưỡi lùi về sau, trên cao là miệng khép, dưới thấp là miệng há. Bấm vào một âm để xem khẩu hình.</p><div class="khfig">${vowelMap()}</div>`+
       SOUNDS.map((g,gi)=>`<h2>${g[0]}</h2><p class="muted">${g[1]}</p><div class="rgrid">${g[2].map((s,si)=>{const p=rPct(s[3]);return `<button class="rsym ${p>=T()?'ok':''}" data-a="rSnd" data-g="${gi}" data-i="${si}"><b>/${esc(s[0])}/</b><span>${esc(s[3][0][0])}</span><span>${p?Math.round(p*100)+'%':''}</span></button>`}).join('')}</div>`).join('');
     }else{
       const g=SOUNDS[RV.g],s=g[2][RV.i],flat=[];SOUNDS.forEach((G,gi)=>G[2].forEach((_,si)=>flat.push([gi,si])));const pos=flat.findIndex(x=>x[0]===RV.g&&x[1]===RV.i);
       el.innerHTML=back+`<div class="rhead" style="margin-top:10px"><div class="big2">/${esc(s[0])}/</div><div><span class="muted">${esc(g[0])}</span><h1 style="margin:2px 0 0">Âm /${esc(s[0])}/ như trong “${esc(s[3][0][0])}”</h1></div></div>
-      <h2>Đặt miệng</h2>${KHC[s[0]]?'<div class="khfig">'+khSVG(s[0])+'</div>':''}<p>${esc(s[1])}</p>${KH[s[0]]?`<div class="box" style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px">${['Môi','Lưỡi','Hơi','Rung cổ'].map((t,i)=>`<span class="muted">${t}</span><b style="font-size:15px;display:inline">${esc(KH[s[0]][i])}</b>`).join('')}</div>`:''}<div class="rnote"><b>Lỗi người Việt hay mắc:</b> ${esc(s[2])}</div>
+      <h2>Đặt miệng</h2>${khFig(s[0])?'<div class="khfig">'+khFig(s[0])+'</div>':''}<p>${esc(s[1])}</p>${KH[s[0]]?`<div class="box" style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px">${['Môi','Lưỡi','Hơi','Rung cổ'].map((t,i)=>`<span class="muted">${t}</span><b style="font-size:15px;display:inline">${esc(KH[s[0]][i])}</b>`).join('')}</div>`:''}<div class="rnote"><b>Lỗi người Việt hay mắc:</b> ${esc(s[2])}</div>
       <h2>Luyện và ghi âm đối chiếu</h2>${R_HOW}${s[3].map(e=>pc(rKey(e[0]))).join('')}
       <div class="rnav"><button class="ghost" data-a="rGo" data-p="${pos-1}" ${pos<=0?'disabled':''}>‹ Âm trước</button><button class="ghost" data-a="rGo" data-p="${pos+1}" ${pos>=flat.length-1?'disabled':''}>Âm sau ›</button></div>`;
     }
@@ -1325,7 +1389,7 @@ function openWord(raw,btn){
   ${it.p?'':'<p class="muted">Từ này chưa có phiên âm trong app, chị nghe mẫu và bấm Nói để luyện.</p>'}
   ${notes.length||uniq.length?'<h2 style="margin-top:14px">Chú ý khi đọc từ này</h2>':''}
   ${notes.map(n=>`<div class="snd"><h3>${esc(n[0])}</h3><div>${esc(n[1])}</div><button class="ib" style="margin-top:8px" data-a="wrule" data-i="${n[3]}">Mở bài luyện</button></div>`).join('')}
-  ${show.map(sy=>{const x=SYMS.find(y=>y.sym===sy),kh=KH[sy];return `<div class="snd"><h3>Âm /${esc(sy)}/ <span class="muted" style="font-weight:400">${esc(x.kind)}</span></h3>${KHC[sy]?'<div class="khfig">'+khSVG(sy)+'</div>':''}<div>${esc(x.s[1])}</div>
+  ${show.map(sy=>{const x=SYMS.find(y=>y.sym===sy),kh=KH[sy];return `<div class="snd"><h3>Âm /${esc(sy)}/ <span class="muted" style="font-weight:400">${esc(x.kind)}</span></h3>${khFig(sy)?'<div class="khfig">'+khFig(sy)+'</div>':''}<div>${esc(x.s[1])}</div>
     ${kh?`<div class="muted" style="margin-top:4px">Môi: ${esc(kh[0])} · Lưỡi: ${esc(kh[1])} · Hơi: ${esc(kh[2])} · Rung cổ: ${esc(kh[3])}</div>`:''}
     <div style="margin-top:4px"><b>Hay sai:</b> ${esc(x.s[2])}</div><button class="ib" style="margin-top:8px" data-a="wsnd" data-g="${x.g}" data-i="${x.i}">Luyện âm /${esc(sy)}/</button></div>`}).join('')}`;
   document.getElementById('wsheet').classList.add('show');
