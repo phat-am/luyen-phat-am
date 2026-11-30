@@ -469,26 +469,43 @@ const UA=navigator.userAgent||'';
 const isWebview=/; wv\)/.test(UA)||/FBAN|FBAV|Zalo|Instagram|Line\//i.test(UA)||(/iPhone|iPad/.test(UA)&&!/Safari/.test(UA));
 const canRec=!inFrame&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 let dict=null,job=null;
-function finish(j,err){if(j.done)return;j.done=true;clearTimeout(j.timer);if(job===j)job=null;j.res({alts:j.alts,err})}
+function finish(j,err){if(j.done)return;j.done=true;clearTimeout(j.timer);clearInterval(j.tick);if(job===j)job=null;j.res({alts:j.alts,err})}
 function stopDict(j){if(j.done||j.stopping)return;j.stopping=true;try{const p=dict.stop();if(p&&p.catch)p.catch(()=>{})}catch(e){}setTimeout(()=>finish(j,j.alts.length?null:(j.live?'no-speech':'mic-timeout')),1200)}
-function stopListen(){if(!job)return;if(job.mode==='n'){try{job.r.stop()}catch(e){}}else stopDict(job)}
+function stopListen(){if(!job)return;if(job.mode==='n'){job.stop=true;try{job.r.stop()}catch(e){}}else stopDict(job)}
 function listen(onPart,maxMs){ // phải gọi thẳng từ cú bấm
+  // Nghe liên tục: chỉ dừng khi chị im lặng ~2 giây sau khi nói, hoặc bấm lại nút. Chrome tự ngắt thì mở lại ngay.
   return new Promise(res=>{
-    if(job)finish(job,'cancel');
+    if(job){const o=job;finish(o,'cancel');o.stop=true;try{o.r&&o.r.abort()}catch(e){}}
     const j={res,alts:[],onPart,done:false};job=j;
+    const SIL=maxMs>9000?2800:2200,MAX=Math.max(maxMs*2.5,20000),WAIT=12000;
     if(dict&&(inFrame||!SR)){
       j.mode='d';let p;try{p=dict.start()}catch(e){p=Promise.reject(e)}
       Promise.resolve(p).catch(e=>finish(j,(e&&(e.code||e.message))||'error'));
-      j.timer=setTimeout(()=>stopDict(j),maxMs);
+      j.timer=setTimeout(()=>stopDict(j),MAX);
+      setTimeout(()=>finish(j,j.alts.length?null:(j.live?'no-speech':'mic-timeout')),MAX+3500);
     }else if(SR){
-      j.mode='n';const r=new SR();j.r=r;r.lang=S.set.acc;r.interimResults=true;r.maxAlternatives=5;
-      r.onstart=()=>{j.live=true};r.onaudiostart=()=>{j.live=true};r.onresult=ev=>{j.live=true;const last=ev.results[ev.results.length-1];if(last.isFinal)j.alts=Array.from(last).map(a=>a.transcript);else if(onPart)onPart(last[0].transcript)};
-      r.onerror=ev=>{j.err=ev.error};
-      r.onend=()=>finish(j,j.alts.length?null:(j.err||'no-speech'));
-      try{r.start()}catch(e){finish(j,'start')}
-      j.timer=setTimeout(()=>{try{r.stop()}catch(e){}},maxMs);
+      j.mode='n';j.base=[];j.cur=[];j.lastAlt=[];j.interim='';j.t0=Date.now();j.last=0;j.heard=false;
+      const build=()=>{const sg=j.base.concat(j.cur).filter(Boolean);if(!sg.length){j.alts=j.interim?[j.interim]:[];return}
+        const head=sg.slice(0,-1).join(' ');j.alts=[sg.join(' ')].concat(j.lastAlt.slice(1).map(a=>((head?head+' ':'')+String(a).trim())))};
+      const start=()=>{const r=new SR();j.r=r;r.lang=S.set.acc;r.interimResults=true;r.maxAlternatives=5;r.continuous=true;j.cur=[];
+        r.onstart=()=>{j.live=true};r.onaudiostart=()=>{j.live=true};
+        r.onresult=ev=>{j.live=true;j.heard=true;j.last=Date.now();const sg=[];let it='';
+          for(let i=0;i<ev.results.length;i++){const R=ev.results[i],t=String(R[0].transcript||'').trim();if(!t)continue;
+            if(R.isFinal){const p=sg[sg.length-1];if(p&&t.toLowerCase().startsWith(p.toLowerCase()))sg[sg.length-1]=t;else if(!(p&&p.toLowerCase().endsWith(t.toLowerCase())))sg.push(t);j.lastAlt=Array.from(R).map(a=>a.transcript)}
+            else it+=' '+t}
+          j.cur=sg;j.interim=j.base.concat(sg,it?[it.trim()]:[]).join(' ').trim();build();
+          if(onPart)onPart(j.interim)};
+        r.onerror=ev=>{j.err=ev.error};
+        r.onend=()=>{j.base=j.base.concat(j.cur);j.cur=[];if(j.done)return;const now=Date.now(),fatal=j.err&&!/no-speech|aborted/.test(j.err);
+          if(!j.stop&&!fatal&&now-j.t0<MAX&&(j.heard?now-j.last<SIL:now-j.t0<WAIT)){j.err=null;try{start();return}catch(e){}}
+          build();finish(j,j.alts.length?null:(j.err||(j.live?'no-speech':'mic-timeout')))};
+        try{r.start()}catch(e){finish(j,'start')}};
+      start();
+      j.tick=setInterval(()=>{if(j.done){clearInterval(j.tick);return}const now=Date.now();
+        if(!j.live&&now-j.t0>7000){finish(j,'mic-timeout');try{j.r.abort()}catch(e){}return}
+        if((j.heard&&now-j.last>SIL)||(!j.heard&&now-j.t0>WAIT)||now-j.t0>MAX){if(!j.stop){j.stop=true;try{j.r.stop()}catch(e){}}
+          if(!j.forceAt)j.forceAt=now+2500;else if(now>j.forceAt){build();finish(j,j.alts.length?null:'no-speech')}}},250);
     }else finish(j,'unsupported');
-    setTimeout(()=>finish(j,j.alts.length?null:(j.live?'no-speech':'mic-timeout')),maxMs+3500);
   });
 }
 const NUM='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),TENS='  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
@@ -532,7 +549,7 @@ function doMic(btn,card){
   const it=ITEMS[card.dataset.k];
   document.querySelectorAll('.ib.mic.on').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on');
-  showFb(card,'',(it.hide?'Đang nghe… hãy đọc theo phiên âm':'Đang nghe… hãy nói: <b>'+esc(it.w)+'</b>')+'<br><span class="muted">Nói xong máy tự chấm, không cần bấm gì thêm.</span>');
+  showFb(card,'',(it.hide?'Đang nghe… hãy đọc theo phiên âm':'Đang nghe… hãy nói: <b>'+esc(it.w)+'</b>')+'<br><span class="muted">Chị cứ đọc thong thả. Đọc xong im lặng khoảng 2 giây máy sẽ tự chấm, hoặc bấm <b>Nói</b> lần nữa để chấm ngay.</span>');
   listen(t=>showFb(card,'','Đang nghe: <i>'+esc(t)+'</i>'),it.kind==='s'?11000:6000).then(({alts,err})=>{
     btn.classList.remove('on');
     if(err==='cancel')return;
@@ -570,15 +587,28 @@ function doCmp(card){
   if(hasSS&&pickV()){let t=0;const iv=setInterval(()=>{t+=200;if(!speechSynthesis.speaking||t>8000){clearInterval(iv);setTimeout(go,400)}},200)}
   else setTimeout(go,it.kind==='s'?3500:1500);
 }
+/* Ghi âm: không cắt giữa chừng. Chỉ dừng khi im lặng ~2,5 giây sau khi đã nói, hoặc bấm lại nút. */
+function recVAD(m,st,card,sent){
+  const t0=Date.now(),SIL=sent?3000:2500,WAIT=12000,MAX=60000;let heard=false,last=t0,ac=null,iv=null,noise=null;
+  const f=card.querySelector('.fb');if(f){f.hidden=false;f.className='fb';f.dataset.rec='1';f.innerHTML='<b>🔴 Đang ghi âm…</b> Chị cứ đọc thong thả, máy không cắt giữa chừng.<br><span class="muted">Đọc xong im lặng khoảng 2–3 giây app tự dừng, hoặc bấm <b>Ghi âm</b> lần nữa để dừng.</span>'}
+  const stop=()=>{if(m.state==='recording')try{m.stop()}catch(e){}};
+  m._end=()=>{clearInterval(iv);try{ac&&ac.close()}catch(e){}};
+  try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();if(ac.resume)ac.resume();const src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);const buf=new Uint8Array(an.fftSize);
+    iv=setInterval(()=>{if(m.state!=='recording'){clearInterval(iv);return}an.getByteTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++){const d=(buf[i]-128)/128;q+=d*d}
+      const rms=Math.sqrt(q/buf.length),now=Date.now();if(noise===null||now-t0<350)noise=noise===null?rms:Math.min(noise,rms);const thr=Math.min(0.06,Math.max(0.018,noise*2.6));
+      if(rms>thr){heard=true;last=now}else noise=noise*0.95+rms*0.05;
+      if((heard&&now-last>SIL)||(!heard&&now-t0>WAIT)||now-t0>MAX)stop()},120);
+  }catch(e){setTimeout(stop,30000)}
+}
 async function doRec(btn,card){
   if(!canRec){capCard=card;try{capIn.click()}catch(e){showFb(card,'bad','Không mở được máy ghi âm của điện thoại.')}return}
   if(mr&&mr.state==='recording'){mr.stop();return}
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[],m=new MediaRecorder(st);mr=m;
     m.ondataavailable=e=>ch.push(e.data);
-    m.onstop=()=>{st.getTracks().forEach(t=>t.stop());btn.classList.remove('on');
+    m.onstop=()=>{st.getTracks().forEach(t=>t.stop());btn.classList.remove('on');if(m._end)m._end();{const f=card.querySelector('.fb');if(f&&f.dataset.rec){f.hidden=true;delete f.dataset.rec}}
       const bl=new Blob(ch,{type:m.mimeType});putRec(card,URL.createObjectURL(bl),bl);if(mr===m)mr=null};
-    m.start();btn.classList.add('on');setTimeout(()=>{if(m.state==='recording')m.stop()},8000);
+    m.start();btn.classList.add('on');recVAD(m,st,card,ITEMS[card.dataset.k]&&ITEMS[card.dataset.k].kind==='s');
   }catch(e){showFb(card,'bad','Không mở được micro để ghi âm.')}
 }
 
@@ -870,7 +900,7 @@ function reportHTML(r,it){
     const P=r.pk.map(p=>p.i);if(P.length>=4){const d=[];for(let i=1;i<P.length;i++)d.push(P[i]-P[i-1]);let s=0;for(let i=1;i<d.length;i++)s+=Math.abs(d[i]-d[i-1])/((d[i]+d[i-1])/2);const npvi=100*s/(d.length-1);
       const v=Math.max(0,Math.min(1,(npvi-30)/30));errAdd('rhythm',npvi>=45);h+=meter('Nhịp điệu',v,npvi>=50?'Có nhấn nhá dài ngắn giống tiếng Anh.':'Nhịp còn đều từng tiếng như tiếng Việt. Nhấn mạnh từ chính, lướt nhanh các từ phụ (the, a, of, to, and).')}
     else h+=meter('Nhịp điệu',0.4,'Chưa đủ âm tiết để đánh giá nhịp, chị đọc cả câu liền mạch.');
-    h+=contourSVG(r.cont);
+    h+=intonHTML(r,it);
   }
   return h+'<div class="muted" style="font-size:12px">Máy phân tích tự động từ âm thanh, chỉ để tham khảo. Nên đọc trong phòng yên tĩnh.</div></div>';
 }
@@ -970,6 +1000,80 @@ try{
 }catch(e){}
 function noteFrame(){const n=document.getElementById('frameNote');n.hidden=false;
   n.innerHTML='Nếu bấm Nói mà máy không nghe được: mở trang này bằng <b>Chrome</b> trên điện thoại (bấm nút chia sẻ hoặc ⋮ rồi chọn Mở trong trình duyệt).'}
+/* ================= HÌNH KHẨU HÌNH PHỤ ÂM =================
+   Vẽ mặt cắt nghiêng của miệng (môi, răng, lưỡi, vòm, đường hơi, rung cổ) và hình môi nhìn thẳng cho 24 phụ âm. */
+const KHC={
+ p:{lip:'close',t:'rest',m:'stop',at:'lip'},b:{lip:'close',t:'rest',m:'stop',at:'lip',v:1},m:{lip:'close',t:'rest',m:'nasal',v:1},
+ f:{lip:'labio',t:'rest',m:'fric',at:'lip'},v:{lip:'labio',t:'rest',m:'fric',at:'lip',v:1},
+ 'θ':{lip:'open',t:'dental',m:'fric',at:'dent'},'ð':{lip:'open',t:'dental',m:'fric',at:'dent',v:1},
+ t:{lip:'open',t:'alvC',m:'stop',at:'alv'},d:{lip:'open',t:'alvC',m:'stop',at:'alv',v:1},n:{lip:'open',t:'alvC',m:'nasal',v:1},
+ s:{lip:'spread',t:'alvN',m:'fric',at:'alv'},z:{lip:'spread',t:'alvN',m:'fric',at:'alv',v:1},
+ 'ʃ':{lip:'round',t:'postN',m:'fric',at:'post'},'ʒ':{lip:'round',t:'postN',m:'fric',at:'post',v:1},
+ 'tʃ':{lip:'round',t:'postC',m:'aff',at:'post'},'dʒ':{lip:'round',t:'postC',m:'aff',at:'post',v:1},
+ k:{lip:'open',t:'velC',m:'stop',at:'vel'},'ɡ':{lip:'open',t:'velC',m:'stop',at:'vel',v:1},'ŋ':{lip:'open',t:'velC',m:'nasal',v:1},
+ h:{lip:'open',t:'low',m:'glot'},l:{lip:'open',t:'alvC',m:'lat',v:1},r:{lip:'round',t:'retro',m:'appr',v:1},
+ w:{lip:'roundS',t:'velN',m:'appr',v:1},j:{lip:'spread',t:'pal',m:'appr',v:1}
+};
+const KHT={rest:[[64,117],[80,108],[112,102],[150,108],[170,124]],low:[[64,120],[82,114],[112,110],[150,114],[170,128]],
+ dental:[[47,105],[64,101],[100,103],[148,109],[170,124]],alvC:[[63,92],[78,91],[110,100],[150,108],[170,124]],alvN:[[63,97],[79,95],[110,101],[150,108],[170,124]],
+ postN:[[67,104],[84,89],[116,94],[152,106],[170,124]],postC:[[67,103],[83,83],[114,92],[152,106],[170,124]],
+ retro:[[86,86],[76,94],[94,106],[128,106],[170,124]],pal:[[64,117],[84,100],[110,80],[148,98],[170,124]],
+ velC:[[64,119],[86,112],[124,96],[150,77],[171,112]],velN:[[64,119],[86,112],[124,98],[150,84],[171,114]]};
+function khPath(pts,close){const P=pts;let d='M'+P[0][0]+','+P[0][1];for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
+  const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0]},${p2[1]}`}return d}
+function khSVG(sym,size){const c=KHC[sym];if(!c)return '';const W=size||320;
+  const nasal=c.m==='nasal',T=KHT[c.t];
+  // môi
+  const L={close:{u:[[46,80],[39,92],[41,103]],l:[[41,103],[39,114],[46,126]],ux:0},open:{u:[[46,80],[39,91],[42,99]],l:[[43,108],[40,117],[46,126]]},
+   spread:{u:[[46,80],[41,92],[44,99]],l:[[45,108],[42,117],[46,126]]},labio:{u:[[46,80],[39,91],[42,99]],l:[[57,104],[47,111],[47,126]]},
+   round:{u:[[46,80],[33,91],[36,100]],l:[[36,106],[33,116],[46,126]]},roundS:{u:[[46,80],[31,91],[34,101]],l:[[34,104],[31,115],[46,126]]}}[c.lip];
+  const lip=p=>`M${p[0][0]+6},${p[0][1]} Q${p[1][0]-2},${p[1][1]} ${p[2][0]},${p[2][1]} L${p[2][0]+10},${p[2][1]} Q${p[1][0]+10},${p[1][1]} ${p[0][0]+10},${p[0][1]} Z`;
+  const tongue=khPath(T)+` L171,200 L120,170 Q80,150 ${T[0][0]-4},${T[0][1]+8} Z`;
+  const velum=nasal?'M138,76 C152,78 162,86 166,104':'M138,76 C155,74 170,70 184,68';
+  const air='#1e7be0',hot='#e0452b';
+  let flow='';
+  const mid=(k,py)=>((py+T[k][1])/2).toFixed(1),lm=(L.u[2][1]+L.l[0][1])/2;
+  const oralPath=`M181,192 C181,160 181,${c.t==='velC'||c.t==='velN'?100:128} 162,${mid(3,73)} C150,${mid(3,73)} 128,${mid(2,74)} 112,${mid(2,74)} C96,${mid(2,74)} 90,${mid(1,78)} 80,${mid(1,78)} C68,${mid(1,78)} 64,${lm} 56,${lm} L24,${lm}`;
+  const nosePath='M181,192 C181,140 182,96 176,72 C168,63 120,61 70,63 L28,68';
+  if(nasal)flow=`<path d="${nosePath}" class="ka"/>`;
+  else if(c.m==='glot')flow=`<path d="M181,192 C181,140 178,112 150,${mid(3,73)} S80,${mid(1,78)} 24,${lm}" class="ka"/>`;
+  else if(c.m==='lat')flow=`<path d="${oralPath}" class="ka" stroke-dasharray="3 5"/><text x="96" y="146" class="kt" fill="${air}">hơi ra 2 bên lưỡi</text>`;
+  else if(c.m==='stop')flow=`<path d="${oralPath}" class="ka" stroke-dasharray="7 5"/>`;
+  else flow=`<path d="${oralPath}" class="ka"/>`;
+  // điểm chặn / khe hẹp
+  const AT={lip:[42,103],dent:[52,104],alv:[66,92],post:[84,84],vel:[150,76]}[c.at];
+  let mark='';
+  if(AT){if(c.m==='stop'||c.m==='aff')mark=`<circle cx="${AT[0]}" cy="${AT[1]}" r="6" fill="none" stroke="${hot}" stroke-width="2.4"/>`+(c.at==='vel'?'':`<path d="M${AT[0]-14},${AT[1]-12} l-6,-5 M${AT[0]-16},${AT[1]} l-8,0 M${AT[0]-14},${AT[1]+12} l-6,5" stroke="${hot}" stroke-width="2" stroke-linecap="round"/>`);
+    if(c.m==='fric'||c.m==='aff')mark+=`<path d="M${AT[0]-6},${AT[1]-6} q-4,3 0,6 q4,3 0,6 M${AT[0]-12},${AT[1]-8} q-4,4 0,8 q4,4 0,8" fill="none" stroke="${hot}" stroke-width="1.8"/>`}
+  const vo=c.v?`<path d="M174,178 l4,-5 l4,5 l4,-5 l4,5 l4,-5 l4,5" fill="none" stroke="#e08a00" stroke-width="2.6" stroke-linejoin="round"/><text x="200" y="196" class="kt" fill="#b86f00">rung</text>`:`<path d="M175,176 h20 M175,181 h20" stroke="#888" stroke-width="2"/><text x="200" y="196" class="kt" fill="#777">không rung</text>`;
+  // môi nhìn thẳng
+  const FX=262,FY=36;let front='';
+  const lipF='#c9645f',mouth='#5a1f22';
+  if(c.lip==='close')front=`<path d="M${FX-28},${FY} Q${FX},${FY-12} ${FX+28},${FY} Q${FX},${FY+14} ${FX-28},${FY}Z" fill="${lipF}"/><path d="M${FX-27},${FY} Q${FX},${FY+2} ${FX+27},${FY}" stroke="${mouth}" stroke-width="1.6" fill="none"/>`;
+  else if(c.lip==='labio')front=`<path d="M${FX-28},${FY} Q${FX},${FY-14} ${FX+28},${FY} Q${FX},${FY+16} ${FX-28},${FY}Z" fill="${lipF}"/><rect x="${FX-15}" y="${FY-5}" width="30" height="7" rx="2" fill="#fff" stroke="#bbb"/>`;
+  else if(c.lip==='round'||c.lip==='roundS'){const r=c.lip==='round'?11:7;front=`<ellipse cx="${FX}" cy="${FY}" rx="${r+9}" ry="${r+8}" fill="${lipF}"/><ellipse cx="${FX}" cy="${FY}" rx="${r}" ry="${r-1}" fill="${mouth}"/>`}
+  else{const w=c.lip==='spread'?30:24,h=c.lip==='spread'?6:9;front=`<path d="M${FX-w-6},${FY} Q${FX},${FY-h-12} ${FX+w+6},${FY} Q${FX},${FY+h+14} ${FX-w-6},${FY}Z" fill="${lipF}"/><path d="M${FX-w},${FY} Q${FX},${FY-h-3} ${FX+w},${FY} Q${FX},${FY+h+4} ${FX-w},${FY}Z" fill="${mouth}"/><rect x="${FX-w*0.6}" y="${FY-h+1}" width="${w*1.2}" height="${Math.max(3,h-3)}" rx="1.5" fill="#fff"/>`+(c.t==='dental'?`<ellipse cx="${FX}" cy="${FY+2}" rx="${w*0.45}" ry="3.6" fill="#e88a9a"/>`:'')}
+  return `<svg viewBox="0 0 320 210" width="${W}" style="max-width:100%;height:auto;display:block" role="img" aria-label="Khẩu hình âm /${sym}/">
+<style>.ka{fill:none;stroke:${air};stroke-width:2.6;stroke-linecap:round;marker-end:url(#kh-ar)}.kt{font:600 11px system-ui,sans-serif}</style>
+<defs><marker id="kh-ar" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${air}"/></marker></defs>
+<rect x="0" y="0" width="320" height="210" rx="16" fill="#fbf6f1"/>
+<path d="M78,6 C62,14 56,30 52,44 L28,66 L44,74 L46,80 L46,126 C46,140 50,152 62,160 C74,170 90,176 100,206 L200,206 L200,6 Z" fill="#f6dccb"/>
+<path d="M64,66 C100,58 150,56 178,60 C188,64 190,72 186,80 L186,206 L176,206 C176,170 176,140 172,124 Z" fill="#fff" opacity=".55"/>
+<path d="M44,70 C80,62 130,58 176,62" stroke="#c8a48e" stroke-width="1.4" fill="none"/>
+<path d="M62,90 C68,82 76,79 86,77 C104,74 124,74 138,76" stroke="#8a5a44" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+<path d="${velum}" stroke="#b5645a" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M186,62 L188,206" stroke="#c8a48e" stroke-width="2"/>
+<path d="M54,86 L64,88 L63,104 L57,105 Z" fill="#fff" stroke="#9d8b7e" stroke-width="1.2"/>
+<path d="M57,118 L63,118 L64,134 L55,133 Z" fill="#fff" stroke="#9d8b7e" stroke-width="1.2"/>
+<path d="${tongue}" fill="#e88a9a" stroke="#c45d6e" stroke-width="1.4"/>
+<path d="${lip(L.u)}" fill="#d0706b"/><path d="${lip(L.l)}" fill="#d0706b"/>
+${flow}${mark}${vo}
+<text x="10" y="200" class="kt" fill="#555">nhìn nghiêng</text>
+${front}<text x="${FX}" y="${FY+34}" class="kt" fill="#555" text-anchor="middle">môi nhìn thẳng</text>
+<text x="${FX}" y="104" class="kt" fill="#333" text-anchor="middle" style="font-size:30px;font-weight:800">/${sym}/</text>
+<text x="${FX}" y="124" class="kt" fill="#666" text-anchor="middle">${{stop:'chặn rồi bật',fric:'hơi xì qua khe',aff:'chặn rồi xì',nasal:'hơi ra mũi',lat:'hơi ra 2 bên',appr:'lướt, không chạm',glot:'thở ra từ họng'}[c.m]}</text>
+</svg>`}
+(function(){const st=document.createElement('style');st.textContent=`.khfig{margin:10px 0;border-radius:16px;overflow:hidden}.khfig svg{width:100%}.khgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin:10px 0}`;document.head.appendChild(st)})();
 /* ================= QUY LUẬT PHÁT ÂM + 44 ÂM =================
    Nội dung tự soạn bằng tiếng Việt; phiên âm Anh-Anh theo quy ước của Oxford Learner's Dictionaries,
    bảng 44 âm theo British Council. Mỗi ví dụ dùng thẻ luyện có sẵn: Nghe, Chậm, Ghi âm, So sánh, Nói. */
@@ -1132,7 +1236,7 @@ function renderRule(){
     }else{
       const g=SOUNDS[RV.g],s=g[2][RV.i],flat=[];SOUNDS.forEach((G,gi)=>G[2].forEach((_,si)=>flat.push([gi,si])));const pos=flat.findIndex(x=>x[0]===RV.g&&x[1]===RV.i);
       el.innerHTML=back+`<div class="rhead" style="margin-top:10px"><div class="big2">/${esc(s[0])}/</div><div><span class="muted">${esc(g[0])}</span><h1 style="margin:2px 0 0">Âm /${esc(s[0])}/ như trong “${esc(s[3][0][0])}”</h1></div></div>
-      <h2>Đặt miệng</h2><p>${esc(s[1])}</p>${KH[s[0]]?`<div class="box" style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px">${['Môi','Lưỡi','Hơi','Rung cổ'].map((t,i)=>`<span class="muted">${t}</span><b style="font-size:15px;display:inline">${esc(KH[s[0]][i])}</b>`).join('')}</div>`:''}<div class="rnote"><b>Lỗi người Việt hay mắc:</b> ${esc(s[2])}</div>
+      <h2>Đặt miệng</h2>${KHC[s[0]]?'<div class="khfig">'+khSVG(s[0])+'</div>':''}<p>${esc(s[1])}</p>${KH[s[0]]?`<div class="box" style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px">${['Môi','Lưỡi','Hơi','Rung cổ'].map((t,i)=>`<span class="muted">${t}</span><b style="font-size:15px;display:inline">${esc(KH[s[0]][i])}</b>`).join('')}</div>`:''}<div class="rnote"><b>Lỗi người Việt hay mắc:</b> ${esc(s[2])}</div>
       <h2>Luyện và ghi âm đối chiếu</h2>${R_HOW}${s[3].map(e=>pc(rKey(e[0]))).join('')}
       <div class="rnav"><button class="ghost" data-a="rGo" data-p="${pos-1}" ${pos<=0?'disabled':''}>‹ Âm trước</button><button class="ghost" data-a="rGo" data-p="${pos+1}" ${pos>=flat.length-1?'disabled':''}>Âm sau ›</button></div>`;
     }
@@ -1221,7 +1325,7 @@ function openWord(raw,btn){
   ${it.p?'':'<p class="muted">Từ này chưa có phiên âm trong app, chị nghe mẫu và bấm Nói để luyện.</p>'}
   ${notes.length||uniq.length?'<h2 style="margin-top:14px">Chú ý khi đọc từ này</h2>':''}
   ${notes.map(n=>`<div class="snd"><h3>${esc(n[0])}</h3><div>${esc(n[1])}</div><button class="ib" style="margin-top:8px" data-a="wrule" data-i="${n[3]}">Mở bài luyện</button></div>`).join('')}
-  ${show.map(sy=>{const x=SYMS.find(y=>y.sym===sy),kh=KH[sy];return `<div class="snd"><h3>Âm /${esc(sy)}/ <span class="muted" style="font-weight:400">${esc(x.kind)}</span></h3><div>${esc(x.s[1])}</div>
+  ${show.map(sy=>{const x=SYMS.find(y=>y.sym===sy),kh=KH[sy];return `<div class="snd"><h3>Âm /${esc(sy)}/ <span class="muted" style="font-weight:400">${esc(x.kind)}</span></h3>${KHC[sy]?'<div class="khfig">'+khSVG(sy)+'</div>':''}<div>${esc(x.s[1])}</div>
     ${kh?`<div class="muted" style="margin-top:4px">Môi: ${esc(kh[0])} · Lưỡi: ${esc(kh[1])} · Hơi: ${esc(kh[2])} · Rung cổ: ${esc(kh[3])}</div>`:''}
     <div style="margin-top:4px"><b>Hay sai:</b> ${esc(x.s[2])}</div><button class="ib" style="margin-top:8px" data-a="wsnd" data-g="${x.g}" data-i="${x.i}">Luyện âm /${esc(sy)}/</button></div>`}).join('')}`;
   document.getElementById('wsheet').classList.add('show');
@@ -1391,6 +1495,7 @@ function renderCP(){
     const x=CPL[CV.i],p=x.p,fin=p[0][0]==='−',ka=KH[p[0]],kb=KH[p[1]];
     el.innerHTML=cpHead(`<span class="muted" style="display:block;margin-top:10px">${esc(CPG[x.g][0])}</span><h1 style="margin-top:2px">${fin?(p[0]==='−s'?'Đuôi -s: có hay mất':'Âm cuối: có hay bị nuốt'):'/'+esc(p[0])+'/ hay /'+esc(p[1])+'/'}</h1>
       <p><b>Khác nhau ở đâu:</b> ${esc(p[2])}</p>
+      ${KHC[p[0]]&&KHC[p[1]]?`<div class="khgrid">${khSVG(p[0])}${khSVG(p[1])}</div><p class="muted">Hình vẽ: nhìn nghiêng thấy lưỡi, môi, đường hơi (xanh) và chỗ chặn (đỏ). Bên phải là môi nhìn thẳng. Răng cưa vàng ở cổ: cổ rung.</p>`:''}
       ${ka&&kb?`<div class="cptab"><span></span><span class="h">/${esc(p[0])}/</span><span class="h">/${esc(p[1])}/</span>${['Môi','Lưỡi','Hơi','Rung cổ'].map((t,i)=>`<span class="l">${t}</span><span>${esc(ka[i])}</span><span>${esc(kb[i])}</span>`).join('')}</div>`:''}
       <div class="good1"><b>Cách đọc cho đúng:</b> ${esc(p[3])}</div><div class="bad1"><b>Lỗi người Việt hay mắc:</b> ${esc(p[4])}</div>
       <h2>1. Nghe chọn đúng từ</h2><div id="cpq"></div>
@@ -1404,6 +1509,7 @@ function renderCP(){
   const b=BLL[CV.i],c=b.c,e0=c[2][0],fin=c[0][0]==='-'||b.g===BLG.length-1,ch=blChain(e0[1],fin),n0=sylOf(e0[1]);
   el.innerHTML=cpHead(`<span class="muted" style="display:block;margin-top:10px">${esc(BLG[b.g][0])}</span><h1 style="margin-top:2px">Ghép “${esc(c[0])}”</h1>
     <p><b>Cách đọc:</b> ${esc(c[1])}</p>
+    ${(()=>{const ph=phones(e0[1]),v=ph.map((x,i)=>VOWS.has(x)||(x==='j'&&i>0&&!VOWS.has(ph[i-1])));const f=v.indexOf(true),l=v.lastIndexOf(true);const cs=(fin?ph.slice(l+1):ph.slice(0,f)).filter(x=>KHC[x]);return cs.length>1?`<h2>Khẩu hình từng âm trong cụm</h2><p class="muted">Hai hình này gần như diễn ra cùng lúc: khi làm hình thứ nhất, lưỡi và môi đã chuẩn bị sẵn cho hình tiếp theo.</p><div class="khgrid">${cs.map(x=>khSVG(x)).join('')}</div>`:''})()}
     <div class="good1"><b>Đúng:</b> ${esc(e0[0])} /${esc(e0[1])}/ = <b>${n0} nhịp</b> (gõ tay ${n0} cái).</div><div class="bad1"><b>Sai:</b> “${esc(e0[3])}” = ${e0[3].split('-').length} nhịp, vì đã chèn “ơ”.</div>
     ${ch.length?`<h2>Tập dần từng bước</h2><p class="muted">${fin?'Nói phần đầu trước, mỗi lần thêm một phụ âm cuối. Miệng dừng ở âm cuối, không mở ra.':'Nói phần sau có nguyên âm trước, rồi gắn phụ âm đầu vào sát phía trước. Phụ âm đầu chỉ thì thầm, không có “ơ”.'}</p>
     <div class="chain">${ch.map((s,i)=>(i?'<i>→</i>':'')+`<span>/${esc(s)}/</span>`).join('')}</div><p class="muted">Dấu · nghĩa là gắn sát vào, chưa cần nhanh. Lặp lại vài lần cho khoảng cách ngắn dần đến khi thành một tiếng.</p>`:''}
@@ -1436,6 +1542,80 @@ document.addEventListener('click',e=>{
   else if(a==='xQNext'){CQ.i++;cqNew();if(CQ.i<CQ.n)speak(cqWord())}
   else if(a==='xQAgain'){CQ.i=0;CQ.ok=0;cqNew();speak(cqWord())}
 });
+
+/* ================= BIỂU ĐỒ NGỮ ĐIỆU: MẪU vs GIỌNG CHỊ =================
+   Đường mẫu dựng theo quy luật ngữ điệu Anh-Anh của câu; đường giọng chị đo từ bản ghi.
+   Căn khớp thời gian (DTW), chấm điểm giống nhau, chỉ ra từ chưa nhấn và hướng giọng cuối câu. */
+function refContour(text){
+  const toks=text.split(/\s+/).filter(Boolean),syl=[],words=[];
+  const q=/\?\s*$/.test(text),first=(toks[0]||'').replace(/[^A-Za-z']/g,'').toLowerCase(),rise=q&&AUX.includes(first);
+  toks.forEach((tok,wi)=>{const w=tok.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g,'').toLowerCase();if(!w)return;
+    const ip=WIPA[w]||'',n=ip?sylOf(ip):Math.max(1,(w.match(/[aeiouy]+/g)||[]).length-(/[^aeiou]e$/.test(w)?1:0)),fn=FUNC.has(w),k=fn?-1:(n>1?Math.max(0,stressIdx(ip)):0);
+    const s0=syl.length;for(let i=0;i<n;i++)syl.push({wi:words.length,acc:fn?0:(i===k?1:0.3),comma:i===n-1&&/[,;:]$/.test(tok)});
+    words.push({w:tok.replace(/[^A-Za-z'’-]/g,''),s0,s1:syl.length,fn})});
+  const N=syl.length;if(!N)return null;
+  let nuc=-1;for(let i=N-1;i>=0;i--)if(syl[i].acc===1){nuc=i;break}if(nuc<0)nuc=N-1;
+  let t=0;syl.forEach((s,i)=>{const d=2-3*(N>1?i/(N-1):0);let a=d+(s.acc===1?3:s.acc>0?0.4:-0.6),b=a;
+    if(i===nuc){if(rise){a=d-1.5;b=i===N-1?5:d-1}else{a=d+4.5;b=i===N-1?-4:d+2}}
+    else if(i>nuc){const f=(i-nuc)/(N-1-nuc||1);if(rise){a=d-1+f*5.5;b=d-1+Math.min(1,f+0.3)*6}else{a=-1-f*2.5;b=-1.5-f*2.5}}
+    if(s.comma&&i<nuc){b=a+1.2}
+    const du=(s.acc===1?1.5:s.acc>0?1:0.75)*(i===N-1?1.6:1);s.t0=t;s.t1=t+du;s.a=a;s.b=b;t+=du+(s.comma?0.8:0)});
+  const T=t;syl.forEach(s=>{s.t0/=T;s.t1/=T});words.forEach(w=>{w.t0=syl[w.s0].t0;w.t1=syl[w.s1-1].t1;w.acc=Math.max(...syl.slice(w.s0,w.s1).map(s=>s.acc))});
+  const pts=[];syl.forEach(s=>{pts.push([s.t0,s.a]);pts.push([s.t1,s.b])});
+  return {pts,words,rise,q,nucW:syl[nuc].wi}}
+function resamp(pts,M){const out=new Array(M).fill(null);
+  for(let i=0;i<M;i++){const x=i/(M-1);let j=0;while(j<pts.length-1&&pts[j+1][0]<x)j++;const p=pts[j],r=pts[Math.min(pts.length-1,j+1)];
+    out[i]=r[0]===p[0]?p[1]:p[1]+(r[1]-p[1])*Math.max(0,Math.min(1,(x-p[0])/(r[0]-p[0])))}return out}
+function herCurve(cont,M){const bins=Array.from({length:M},()=>[]);cont.forEach(([t,s])=>{if(Math.abs(s)>10)return;bins[Math.min(M-1,Math.round(t*(M-1)))].push(s)});
+  let v=bins.map(b=>b.length?b.sort((p,q)=>p-q)[Math.floor(b.length/2)]:null);const have=v.filter(x=>x!==null).length;if(have<M*0.25)return null;
+  const idx=v.map((x,i)=>x===null?-1:i).filter(i=>i>=0);
+  v=v.map((x,i)=>{if(x!==null)return x;let L=-1,R=-1;for(const k of idx){if(k<i)L=k;else{R=k;break}}if(L<0)return v[R];if(R<0)return v[L];return v[L]+(v[R]-v[L])*(i-L)/(R-L)});
+  return v.map((x,i)=>{const a=[v[i-1],x,v[i+1]].filter(y=>y!==undefined).sort((p,q)=>p-q);return a[Math.floor(a.length/2)]})}
+function dtwWarp(m,h){const M=m.length,N=h.length,band=Math.ceil(Math.max(M,N)*0.18),INF=1e9;
+  const D=Array.from({length:M+1},()=>new Float64Array(N+1).fill(INF));D[0][0]=0;
+  for(let i=1;i<=M;i++){const jc=Math.round(i*N/M);for(let j=Math.max(1,jc-band);j<=Math.min(N,jc+band);j++){const c=Math.abs(m[i-1]-h[j-1]);D[i][j]=c+Math.min(D[i-1][j-1],D[i-1][j]+0.15,D[i][j-1]+0.15)}}
+  const acc=Array.from({length:M},()=>[]);let i=M,j=N;while(i>0&&j>0){acc[i-1].push(h[j-1]);const a=D[i-1][j-1],b=D[i-1][j],c=D[i][j-1];if(a<=b&&a<=c){i--;j--}else if(b<c)i--;else j--}
+  return acc.map((a,k)=>a.length?a.reduce((x,y)=>x+y,0)/a.length:h[Math.round(k*(N-1)/(M-1))])}
+function intonScore(r,it){const ref=refContour(it.w);if(!ref||!r||!r.cont||r.cont.length<8)return null;const M=60;
+  const sm=(a,k)=>a.map((_,i)=>{let t=0,c=0;for(let j=i-k;j<=i+k;j++)if(j>=0&&j<a.length){t+=a[j];c++}return t/c});
+  let m=sm(sm(resamp(ref.pts,M),2),2),h=herCurve(r.cont,M);if(!h)return null;
+  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,mm=mean(m),hm=mean(h);m=m.map(x=>x-mm);h=h.map(x=>x-hm);
+  const hw=dtwWarp(m,h);const sd=a=>{const u=mean(a);return Math.sqrt(mean(a.map(x=>(x-u)*(x-u))))||1};
+  const mu=mean(m),hu=mean(hw);let cv=0;for(let i=0;i<M;i++)cv+=(m[i]-mu)*(hw[i]-hu);const corr=cv/M/(sd(m)*sd(hw));
+  const endDir=a=>{const z=a.slice(Math.round(M*0.7)),e=mean(a.slice(Math.round(M*0.93))),fall=e-Math.max(...z),up=e-Math.min(...z);return -fall>up?(fall<-1.5?fall:0):(up>1.5?up:0)};
+  const me=endDir(m),he=endDir(h);
+  const s1=Math.max(0,Math.min(1,(corr-0.1)/0.7)),s2=he!==0&&Math.sign(me)===Math.sign(he)?1:he===0?0.45:0;
+  const rg=a=>{const s=[...a].sort((p,q)=>p-q);return s[Math.floor(M*0.9)]-s[Math.floor(M*0.1)]},s3=Math.max(0,Math.min(1,rg(h)/(0.6*rg(m))));
+  const score=0.5*s1+0.3*s2+0.2*s3;
+  const flat=[];ref.words.forEach(w=>{if(w.fn||w.acc<1)return;const i0=Math.floor(w.t0*(M-1)),i1=Math.max(i0+1,Math.ceil(w.t1*(M-1)));
+    const pad=Math.max(3,i1-i0),L=Math.max(0,i0-pad),R=Math.min(M,i1+pad);const loc=a=>Math.max(...a.slice(i0,i1+1))-mean(a.slice(L,R));
+    if(loc(m)>=1&&loc(hw)<0.45*loc(m))flat.push(w.w)});
+  return {ref,m,hw,score,corr,s1,s2,s3,me,he,flat}}
+function intonHTML(r,it){const R=intonScore(r,it);if(!R)return contourSVG(r.cont||[]);
+  const W=320,H=150,top=14,bot=112,y=v=>{const c=Math.max(-6,Math.min(6,v));return (top+(6-c)/12*(bot-top)).toFixed(1)},M=R.m.length,x=i=>(10+i/(M-1)*(W-20)).toFixed(1);
+  const line=a=>a.map((v,i)=>(i?'L':'M')+x(i)+','+y(v)).join(' ');
+  const pct=Math.round(R.score*100),lv=pct>=75?'ok':pct>=50?'near':'bad',verdict=pct>=75?'Đạt':pct>=50?'Gần đạt':'Chưa đạt';
+  S.inton=S.inton||{};const prev=S.inton[it.k]||0;if(R.score>prev){S.inton[it.k]=R.score;save()}
+  let lab='',row=0;R.ref.words.forEach(w=>{if(w.fn&&R.ref.words.length>6)return;const cx=10+((w.t0+w.t1)/2)*(W-20);lab+=`<text x="${cx.toFixed(1)}" y="${row%2?H-6:H-20}" text-anchor="middle" font-size="10.5" font-weight="${w.acc===1?700:400}" fill="${R.flat.includes(w.w)?'var(--bad)':'currentColor'}">${esc(w.w)}</text>`;row++});
+  const endWant=R.ref.rise?'lên ↗':'xuống ↘',endGot=R.he>0?'lên ↗':R.he<0?'xuống ↘':'ngang →';
+  const tips=[];
+  if(R.s2<1)tips.push(`Cuối câu chị đang <b>${endGot}</b>, câu này cần <b>${endWant}</b>${R.ref.rise?' (câu hỏi Có/Không)':R.ref.q?' (câu hỏi có từ để hỏi)':' (câu kể)'}.`);
+  if(R.flat.length)tips.push(`Chưa nhấn rõ: <b>${R.flat.map(esc).join(', ')}</b>. Nói các từ này cao hơn, to hơn, dài hơn.`);
+  if(R.s3<0.7)tips.push('Giọng còn đều đều. Kéo giọng lên cao ở từ chính, hạ thấp ở các từ phụ.');
+  if(R.s1<0.6&&!R.flat.length)tips.push('Hình dáng đường lên xuống chưa giống mẫu. Nghe lại mẫu, đọc nhại theo từng cụm 3–4 từ.');
+  if(!tips.length)tips.push('Đường ngữ điệu của chị rất giống mẫu. Tăng dần tốc độ và đọc nhại cùng lúc với giọng mẫu.');
+  return `<div class="box" style="margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Ngữ điệu so với mẫu</b><span class="pill ${lv}">Shadowing: ${verdict} ${pct}%</span></div>
+  <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px" aria-label="Biểu đồ ngữ điệu">
+   <line x1="10" x2="${W-10}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".12"/>
+   <text x="2" y="${top+6}" font-size="9.5" fill="currentColor" opacity=".55">cao</text><text x="2" y="${bot}" font-size="9.5" fill="currentColor" opacity=".55">thấp</text>
+   ${R.ref.words.map(w=>`<line x1="${(10+w.t0*(W-20)).toFixed(1)}" x2="${(10+w.t0*(W-20)).toFixed(1)}" y1="${top}" y2="${bot}" stroke="currentColor" stroke-opacity=".06"/>`).join('')}
+   <path d="${line(R.m)}" fill="none" stroke="var(--plum)" stroke-width="5" stroke-opacity=".45" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="${line(R.hw)}" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+   ${lab}</svg>
+  <div class="wlegend" style="margin-top:2px"><span style="color:var(--plum)">▬ mẫu chuẩn</span><span style="color:var(--acc)">▬ giọng chị</span>${prev?`<span class="muted">tốt nhất trước: ${Math.round(prev*100)}%</span>`:''}</div>
+  ${meter('Giống mẫu',R.s1,'Hình dáng lên xuống của cả câu.')}${meter('Cuối câu',R.s2,`Mẫu: ${endWant} · Chị: ${endGot}`)}${meter('Độ nhấn nhá',R.s3,'Chênh lệch giữa chỗ cao và chỗ thấp.')}
+  <div class="rnote" style="margin:8px 0 0">${tips.join('<br>')}</div>
+  <div class="muted" style="font-size:12px;margin-top:6px">Đường mẫu vẽ theo quy luật ngữ điệu Anh-Anh của câu này (nhấn từ chính, giọng hạ dần, cuối câu lên hoặc xuống). Từ in đậm là từ cần nhấn, chữ đỏ là từ chị chưa nhấn. Đạt từ 75% là shadowing tốt.</div></div>`}
 
 /* ================= HỘI THOẠI TÌNH HUỐNG =================
    App đóng vai người đối diện, chị trả lời bằng giọng nói theo gợi ý.
@@ -1606,7 +1786,7 @@ function tkMic(btn){
   if(btn.classList.contains('on')){stopListen();return}
   const card=btn.closest('.pc'),D=TALKS[TK.d],opts=D.turns[TK.i][2];
   btn.classList.add('on');
-  showFb(card,'','Đang nghe… chị nói câu trả lời.<br><span class="muted">Nói xong máy tự chấm.</span>');
+  showFb(card,'','Đang nghe… chị nói câu trả lời.<br><span class="muted">Cứ nói thong thả. Nói xong im lặng khoảng 2 giây máy sẽ tự chấm, hoặc bấm nút micro lần nữa.</span>');
   listen(t=>showFb(card,'','Đang nghe: <i>'+esc(t)+'</i>'),12000).then(({alts,err})=>{
     btn.classList.remove('on');
     if(err==='cancel')return;
