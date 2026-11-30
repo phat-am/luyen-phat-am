@@ -359,10 +359,11 @@ const PH=[
 
 /* ================= LƯU TIẾN ĐỘ ================= */
 const KEY='phatam_v1';try{const o=localStorage.getItem('phatam_lan_v1');if(o&&!localStorage.getItem(KEY)){localStorage.setItem(KEY,o)}localStorage.removeItem('phatam_lan_v1')}catch(e){}
-const DEF={w:{},days:{},pairs:{r:0,n:0},set:{target:0.85,acc:'en-GB',slow:0.5,goal:20}};
+const DEF={w:{},days:{},pairs:{r:0,n:0},set:{target:0.85,acc:'en-GB',slow:0.5,goal:20,sil:1}};
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.w)S=JSON.parse(JSON.stringify(DEF));
 S.set=Object.assign({},DEF.set,S.set||{});S.pairs=S.pairs||{r:0,n:0};S.days=S.days||{};
+const SILMS=()=>Math.round((S.set.sil||1)*1000),silTxt=()=>String(S.set.sil||1).replace('.',',')+' giây';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5)};
 function bump(){const t=today();S.days[t]=(S.days[t]||0)+1}
@@ -473,11 +474,11 @@ function finish(j,err){if(j.done)return;j.done=true;clearTimeout(j.timer);clearI
 function stopDict(j){if(j.done||j.stopping)return;j.stopping=true;try{const p=dict.stop();if(p&&p.catch)p.catch(()=>{})}catch(e){}setTimeout(()=>finish(j,j.alts.length?null:(j.live?'no-speech':'mic-timeout')),1200)}
 function stopListen(){if(!job)return;if(job.mode==='n'){job.stop=true;try{job.r.stop()}catch(e){}}else stopDict(job)}
 function listen(onPart,maxMs){ // phải gọi thẳng từ cú bấm
-  // Nghe liên tục: chỉ dừng khi chị im lặng ~2 giây sau khi nói, hoặc bấm lại nút. Chrome tự ngắt thì mở lại ngay.
+  // Nghe liên tục: chỉ dừng khi chị im lặng (mặc định 1 giây, chỉnh trong Cài đặt) sau khi nói, hoặc bấm lại nút. Chrome tự ngắt thì mở lại ngay.
   return new Promise(res=>{
     if(job){const o=job;finish(o,'cancel');o.stop=true;try{o.r&&o.r.abort()}catch(e){}}
     const j={res,alts:[],onPart,done:false};job=j;
-    const SIL=maxMs>9000?2800:2200,MAX=Math.max(maxMs*2.5,20000),WAIT=12000;
+    const SIL=SILMS(),MAX=Math.max(maxMs*2.5,20000),WAIT=12000;
     if(dict&&(inFrame||!SR)){
       j.mode='d';let p;try{p=dict.start()}catch(e){p=Promise.reject(e)}
       Promise.resolve(p).catch(e=>finish(j,(e&&(e.code||e.message))||'error'));
@@ -504,7 +505,7 @@ function listen(onPart,maxMs){ // phải gọi thẳng từ cú bấm
       j.tick=setInterval(()=>{if(j.done){clearInterval(j.tick);return}const now=Date.now();
         if(!j.live&&now-j.t0>7000){finish(j,'mic-timeout');try{j.r.abort()}catch(e){}return}
         if((j.heard&&now-j.last>SIL)||(!j.heard&&now-j.t0>WAIT)||now-j.t0>MAX){if(!j.stop){j.stop=true;try{j.r.stop()}catch(e){}}
-          if(!j.forceAt)j.forceAt=now+2500;else if(now>j.forceAt){build();finish(j,j.alts.length?null:'no-speech')}}},250);
+          if(!j.forceAt)j.forceAt=now+1500;else if(now>j.forceAt){build();finish(j,j.alts.length?null:'no-speech')}}},250);
     }else finish(j,'unsupported');
   });
 }
@@ -549,7 +550,7 @@ function doMic(btn,card){
   const it=ITEMS[card.dataset.k];
   document.querySelectorAll('.ib.mic.on').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on');
-  showFb(card,'',(it.hide?'Đang nghe… hãy đọc theo phiên âm':'Đang nghe… hãy nói: <b>'+esc(it.w)+'</b>')+'<br><span class="muted">Chị cứ đọc thong thả. Đọc xong im lặng khoảng 2 giây máy sẽ tự chấm, hoặc bấm <b>Nói</b> lần nữa để chấm ngay.</span>');
+  showFb(card,'',(it.hide?'Đang nghe… hãy đọc theo phiên âm':'Đang nghe… hãy nói: <b>'+esc(it.w)+'</b>')+'<br><span class="muted">Chị cứ đọc thong thả. Đọc xong dừng khoảng '+silTxt()+' máy sẽ tự chấm, hoặc bấm <b>Nói</b> lần nữa để chấm ngay.</span>');
   listen(t=>showFb(card,'','Đang nghe: <i>'+esc(t)+'</i>'),it.kind==='s'?11000:6000).then(({alts,err})=>{
     btn.classList.remove('on');
     if(err==='cancel')return;
@@ -587,10 +588,10 @@ function doCmp(card){
   if(hasSS&&pickV()){let t=0;const iv=setInterval(()=>{t+=200;if(!speechSynthesis.speaking||t>8000){clearInterval(iv);setTimeout(go,400)}},200)}
   else setTimeout(go,it.kind==='s'?3500:1500);
 }
-/* Ghi âm: không cắt giữa chừng. Chỉ dừng khi im lặng ~2,5 giây sau khi đã nói, hoặc bấm lại nút. */
+/* Ghi âm: chỉ dừng khi im lặng (mặc định 1 giây) sau khi đã nói, hoặc bấm lại nút. */
 function recVAD(m,st,card,sent){
-  const t0=Date.now(),SIL=sent?3000:2500,WAIT=12000,MAX=60000;let heard=false,last=t0,ac=null,iv=null,noise=null;
-  const f=card.querySelector('.fb');if(f){f.hidden=false;f.className='fb';f.dataset.rec='1';f.innerHTML='<b>🔴 Đang ghi âm…</b> Chị cứ đọc thong thả, máy không cắt giữa chừng.<br><span class="muted">Đọc xong im lặng khoảng 2–3 giây app tự dừng, hoặc bấm <b>Ghi âm</b> lần nữa để dừng.</span>'}
+  const t0=Date.now(),SIL=SILMS(),WAIT=12000,MAX=60000;let heard=false,last=t0,ac=null,iv=null,noise=null;
+  const f=card.querySelector('.fb');if(f){f.hidden=false;f.className='fb';f.dataset.rec='1';f.innerHTML='<b>🔴 Đang ghi âm…</b> Chị cứ đọc thong thả, máy không cắt giữa chừng.<br><span class="muted">Đọc xong dừng khoảng '+silTxt()+' app tự dừng, hoặc bấm <b>Ghi âm</b> lần nữa để dừng.</span>'}
   const stop=()=>{if(m.state==='recording')try{m.stop()}catch(e){}};
   m._end=()=>{clearInterval(iv);try{ac&&ac.close()}catch(e){}};
   try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();if(ac.resume)ac.resume();const src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);const buf=new Uint8Array(an.fftSize);
@@ -751,6 +752,7 @@ function renderProg(){
   <label class="f">Phiên âm dưới câu<select data-set="ipa">${opt('1',S.set.ipa===false?'0':'1','Hiện')}${opt('0',S.set.ipa===false?'0':'1','Ẩn')}</select></label>
   <label class="f">Tốc độ nghe chậm<select data-set="slow">${[0.4,0.5,0.6,0.7].map(v=>opt(v,S.set.slow,v+'×')).join('')}</select></label>
   <label class="f">Mục tiêu lượt nói mỗi ngày<select data-set="goal">${[10,20,30,40].map(v=>opt(v,S.set.goal,v+' lượt')).join('')}</select></label>
+  <label class="f">Dừng nghe sau khi im lặng<select data-set="sil">${[1,1.5,2,3].map(v=>opt(v,S.set.sil||1,String(v).replace('.',',')+' giây')).join('')}</select></label>
   <h2>Sao lưu</h2><p class="muted">Tiến độ lưu trên trình duyệt của máy này. Bấm Sao chép rồi dán vào Zalo hoặc ghi chú để giữ. Muốn khôi phục thì dán lại vào ô dưới và bấm Khôi phục.</p>
   <textarea id="bk" aria-label="Dữ liệu sao lưu"></textarea>
   <div class="nav2"><button class="ghost" data-a="copy">Sao chép</button><button class="ghost" data-a="restore">Khôi phục</button></div><p class="muted" id="bkMsg"></p>`;
@@ -1850,7 +1852,7 @@ function tkMic(btn){
   if(btn.classList.contains('on')){stopListen();return}
   const card=btn.closest('.pc'),D=TALKS[TK.d],opts=D.turns[TK.i][2];
   btn.classList.add('on');
-  showFb(card,'','Đang nghe… chị nói câu trả lời.<br><span class="muted">Cứ nói thong thả. Nói xong im lặng khoảng 2 giây máy sẽ tự chấm, hoặc bấm nút micro lần nữa.</span>');
+  showFb(card,'','Đang nghe… chị nói câu trả lời.<br><span class="muted">Cứ nói thong thả. Nói xong dừng khoảng '+silTxt()+' máy sẽ tự chấm, hoặc bấm nút micro lần nữa.</span>');
   listen(t=>showFb(card,'','Đang nghe: <i>'+esc(t)+'</i>'),12000).then(({alts,err})=>{
     btn.classList.remove('on');
     if(err==='cancel')return;
@@ -2178,7 +2180,7 @@ function frFeedback(r,heard,D,i){const pct=Math.round(r.s*100),ok=r.s>=FR_PASS;
   <div class="muted" style="font-size:12px;margin-top:4px">Máy chấm bằng từ khóa, cấu trúc cơ bản và mức máy nhận ra từ, không phải giáo viên chấm ngữ pháp chi tiết.</div>`}
 function tkFree(btn){if(!TK||TK.done)return;if(btn.classList.contains('on')){stopListen();return}
   const card=btn.closest('.pc'),D=TALKS[TK.d],i=TK.i;btn.classList.add('on');window.__cf=[];
-  showFb(card,'','<b>🧠 Đang nghe câu trả lời của chị…</b> Nói bằng câu của mình, thong thả.<br><span class="muted">Nói xong im lặng khoảng 2 giây máy sẽ chấm, hoặc bấm lại nút.</span>');
+  showFb(card,'','<b>🧠 Đang nghe câu trả lời của chị…</b> Nói bằng câu của mình, thong thả.<br><span class="muted">Nói xong dừng khoảng '+silTxt()+' máy sẽ chấm, hoặc bấm lại nút.</span>');
   listen(t=>showFb(card,'','Đang nghe: <i>'+esc(t)+'</i>'),12000).then(({alts,err})=>{btn.classList.remove('on');if(err==='cancel')return;
     if(err||!alts.length){showFb(card,'near',esc(ERR[err]||ERR['no-speech']));return}
     micOK=true;const cf=(window.__cf||[]).filter(x=>x>0);const conf=cf.length?cf.reduce((a,b)=>a+b,0)/cf.length:0;
@@ -2664,7 +2666,7 @@ function vPlayFrom(i,only){vStopPlay();const s=vSession(),L=vStory(s),job={stop:
   const step=j=>{if(job.stop)return;if(j>=L.length||(only&&j>i)){VV.play=null;mark(-1);const b=document.querySelector('[data-a="vPlay"]');if(b)b.textContent='▶ Phát cả đoạn';return}
     mark(j);shSay(L[j][0],S.set.vsp||0.85,()=>{},()=>{if(job.stop)return;setTimeout(()=>step(j+1),600)})};step(i);const b=document.querySelector('[data-a="vPlay"]');if(b&&!only)b.textContent='■ Dừng'}
 function vSentCheck(btn){const w=btn.dataset.w,card=btn.closest('.vcard');if(btn.classList.contains('on')){stopListen();return}btn.classList.add('on');window.__cf=[];
-  showFb(card,'','Đang nghe câu của chị… Nói xong im lặng khoảng 2 giây.');
+  showFb(card,'','Đang nghe câu của chị… Nói xong dừng khoảng '+silTxt()+'.');
   listen(t=>showFb(card,'','Đang nghe: <i>'+esc(t)+'</i>'),12000).then(({alts,err})=>{btn.classList.remove('on');if(err==='cancel')return;if(err||!alts.length){showFb(card,'near',esc(ERR[err]||ERR['no-speech']));return}
     let best=null;alts.slice(0,3).forEach(a=>{const tw=norm(a).split(' ').filter(Boolean),n=tw.length,has=vHas(a,w),hasS=tw.some(x=>FR_SUBJ.test(x)),hasV=tw.some(x=>FR_VERB.has(x)||/(ed|ing)$/.test(x)&&x.length>4)||norm(w).split(' ').some(x=>tw.includes(x)&&/^(motivate|negotiate|improve|suggest|decide|avoid|agree|explain|confirm|inspect|measure|protect|prevent|estimate|arrange|postpone|relax|exercise|increase|reduce|replace|upgrade|analyse|compare|delegate|encourage|communicate|achieve|support)$/.test(x));
       const lenF=n>=6?1:n>=4?0.7:0.3,st=0.4*lenF+0.3*(hasS?1:0)+0.3*(hasV?1:0),K=frKnown(),unk=tw.filter(x=>!K.has(x)&&!K.has(x.replace(/s$/,''))),cl=1-unk.length/Math.max(1,n);
@@ -2812,7 +2814,7 @@ function renderTrans(){const el=document.getElementById('v-trans');if(!el)return
     el.innerHTML=h+`<div class="vcard"><span class="muted">Kết quả lượt dịch</span><div class="vbig">${ok}/${tot}</div><p class="muted">đúng ngay lần đầu</p><p>${ok===tot?'Rất tốt! Chị đã tự nhớ ra hết.':'Các từ, câu chị dịch sai đã được đưa ra cuối lượt để dịch lại, và sẽ được ưu tiên ở lượt sau.'}</p></div>
     <button class="big" data-a="trAgain">🔁 Làm lượt mới</button><button class="big alt" data-a="lpOpen" style="margin-top:8px">🗺 Về lộ trình hôm nay</button>`;return}
   const q=R.q[R.i],a=R.ans;
-  h+=`<p class="muted">${R.i+1}/${n} · ${q.t==='w'?'Dịch từ':'Dịch câu'} · Gõ hoặc bấm 🎤 để nói câu tiếng Anh. Nói xong im lặng khoảng 2 giây.</p>
+  h+=`<p class="muted">${R.i+1}/${n} · ${q.t==='w'?'Dịch từ':'Dịch câu'} · Gõ hoặc bấm 🎤 để nói câu tiếng Anh. Nói xong dừng khoảng ${silTxt()}.</p>
   <div class="vcard"><div class="muted">${q.t==='w'?'Từ tiếng Anh nào có nghĩa là'+(q.pos?' ('+esc(q.pos)+')':'')+':':'Dịch câu này sang tiếng Anh:'}</div><div class="vbig" style="font-size:${q.t==='w'?26:20}px;line-height:1.35;margin:6px 0">${esc(q.vn)}</div>
   ${q.t==='s'&&q.w?`<div class="muted">Gợi ý: câu có dùng từ <b>${esc(q.w)}</b></div>`:''}
   <textarea class="vin" id="trIn" rows="${q.t==='w'?1:3}" autocomplete="off" autocapitalize="off" spellcheck="false" ${a?'disabled':''} placeholder="Câu trả lời của chị">${a?esc(a.v):''}</textarea>
