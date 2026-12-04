@@ -755,7 +755,8 @@ function renderProg(){
   <label class="f">Dừng nghe sau khi im lặng<select data-set="sil">${[1,1.5,2,3].map(v=>opt(v,S.set.sil||1,String(v).replace('.',',')+' giây')).join('')}</select></label>
   <h2>Sao lưu</h2><p class="muted">Tiến độ lưu trên trình duyệt của máy này. Bấm Sao chép rồi dán vào Zalo hoặc ghi chú để giữ. Muốn khôi phục thì dán lại vào ô dưới và bấm Khôi phục.</p>
   <textarea id="bk" aria-label="Dữ liệu sao lưu"></textarea>
-  <div class="nav2"><button class="ghost" data-a="copy">Sao chép</button><button class="ghost" data-a="restore">Khôi phục</button></div><p class="muted" id="bkMsg"></p>`;
+  <div class="nav2"><button class="ghost" data-a="copy">Sao chép</button><button class="ghost" data-a="restore">Khôi phục</button></div>
+  <div class="nav2" style="margin-top:8px"><button class="ghost" data-a="bkDown">⬇ Tải file sao lưu</button><button class="ghost" data-a="bkUp">⬆ Mở file sao lưu</button></div><p class="muted" id="bkMsg"></p>`;
 }
 
 
@@ -3003,6 +3004,15 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
   if(['vOpen','shOpen','tkOpen','tkGo','trOpen'].includes(a)){const x=lpStepOf(a==='tkGo'?'tkOpen':a);if(x&&!x.open){e.stopImmediatePropagation();e.preventDefault();const nx=lpState().find(o=>!o.done);
     try{toast('🔒 Chưa tới bước này. Làm trước: <b>'+esc(nx.s.ic+' '+nx.s.t)+'</b> ('+esc(nx.s.goal)+').')}catch(z){}}}
 },true);
+
+/* ---- Sao lưu tiến độ ra file / mở lại từ file ---- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='bkDown'){const d=new Date(),n='tien-do-phat-am-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+    S.set.bkAt=today();save();const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=n;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+    const m=document.getElementById('bkMsg');if(m)m.textContent='Đã tải file '+n+'. Chị cất file này vào Google Drive hoặc gửi vào Zalo của mình cho chắc.'}
+  else if(a==='bkUp'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';
+    i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;f.text().then(t=>{if(!confirm('Thay tiến độ hiện tại trên máy này bằng file “'+f.name+'”?'))return;const bk=document.getElementById('bk');if(bk){bk.value=t;const r=document.querySelector('[data-a="restore"]');if(r)r.click()}})};i.click()}
+});
 
 }
 </script>
