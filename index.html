@@ -3014,6 +3014,275 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
     i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;f.text().then(t=>{if(!confirm('Thay tiến độ hiện tại trên máy này bằng file “'+f.name+'”?'))return;const bk=document.getElementById('bk');if(bk){bk.value=t;const r=document.querySelector('[data-a="restore"]');if(r)r.click()}})};i.click()}
 });
 
+/* ================= CỤM ĐỘNG TỪ (PHRASAL VERBS) =================
+   Bộ cụm động từ hay dùng ở chỗ làm và đời sống: nghĩa, phiên âm, chỗ nhấn, đọc nối, ví dụ.
+   Tự tô màu cụm động từ trong hội thoại, truyện shadowing, đoạn văn từ vựng; bấm vào để xem giải thích và luyện nói.
+   Mỗi ngày bài Từ vựng có thêm 2 cụm động từ (vào lịch ôn, bài dịch, kiểm tra vốn từ).
+   Dữ liệu: [cụm, phiên âm (‿ = đọc nối), nghĩa, câu ví dụ, dịch, nghe gần như, nhóm w=công việc l=đời sống, tách được 1/0] */
+const PVS=[
+['turn on','tɜːn‿ˈɒn','bật (máy, đèn)','Can you turn on the cooling fan, please?','Anh bật quạt làm mát lên giúp tôi nhé?','tur-NON','w',1],
+['turn off','tɜːn‿ˈɒf','tắt (máy, đèn)','Please turn off the machine before you clean it.','Vui lòng tắt máy trước khi vệ sinh.','tur-NOFF','w',1],
+['switch on','swɪtʃ‿ˈɒn','bật (công tắc)','Switch on the main power first.','Bật nguồn chính trước.','swit-CHON','w',1],
+['shut down','ʃʌt ˈdaʊn','tắt hẳn, dừng hoạt động','We shut down line two for maintenance.','Chúng tôi dừng hẳn line hai để bảo trì.','','w',1],
+['start up','stɑːt‿ˈʌp','khởi động (máy)','It takes twenty minutes to start up the extruder.','Khởi động máy đùn mất hai mươi phút.','star-TUP','w',1],
+['set up','set‿ˈʌp','lắp đặt, thiết lập','The engineers will set up the new mixer tomorrow.','Mai các kỹ sư sẽ lắp máy trộn mới.','se-TUP','w',1],
+['break down','breɪk ˈdaʊn','(máy) hỏng, ngừng chạy','The conveyor broke down again this morning.','Băng tải lại hỏng sáng nay.','','w',0],
+['carry out','kæri‿ˈaʊt','thực hiện, tiến hành','We carry out a safety check every Monday.','Thứ Hai nào chúng tôi cũng kiểm tra an toàn.','ca-ri-YOUT','w',1],
+['look into','lʊk‿ˈɪntə','xem xét, điều tra','I will look into the problem today.','Hôm nay tôi sẽ xem xét vấn đề.','loo-KIN-tə','w',0],
+['find out','faɪnd‿ˈaʊt','tìm ra, phát hiện','We need to find out why the bags are too heavy.','Chúng ta cần tìm ra vì sao bao bị nặng quá.','fain-DOUT','w',1],
+['figure out','fɪɡər‿ˈaʊt','nghĩ ra, hiểu ra','I can\'t figure out how this setting works.','Tôi chưa hiểu cài đặt này hoạt động thế nào.','fi-gə-ROUT','w',1],
+['deal with','ˈdiːl wɪð','giải quyết, xử lý','I have to deal with a customer complaint.','Tôi phải xử lý một khiếu nại của khách.','','w',0],
+['sort out','sɔːt‿ˈaʊt','giải quyết, thu xếp ổn thỏa','Don\'t worry, we will sort it out.','Đừng lo, chúng tôi sẽ giải quyết ổn thỏa.','sor-TOUT','w',1],
+['fill in','fɪl‿ˈɪn','điền (biểu mẫu)','Please fill in this form after each shift.','Vui lòng điền biểu mẫu này sau mỗi ca.','fi-LIN','w',1],
+['hand in','hænd‿ˈɪn','nộp','Please hand in your report by Friday.','Vui lòng nộp báo cáo trước thứ Sáu.','han-DIN','w',1],
+['send out','send‿ˈaʊt','gửi đi','We will send out the samples next week.','Tuần sau chúng tôi sẽ gửi mẫu đi.','sen-DOUT','w',1],
+['go over','ɡəʊ‿ˈəʊvə','xem lại, rà soát','Let\'s go over the plan one more time.','Mình rà lại kế hoạch một lần nữa nhé.','go-WO-və','w',0],
+['point out','pɔɪnt‿ˈaʊt','chỉ ra','She pointed out a mistake in the report.','Cô ấy chỉ ra một lỗi trong báo cáo.','poin-TOUT','w',1],
+['put off','pʊt‿ˈɒf','hoãn lại','We had to put off the meeting until Thursday.','Chúng tôi phải hoãn cuộc họp đến thứ Năm.','pu-TOFF','w',1],
+['call off','kɔːl‿ˈɒf','hủy bỏ','They called off the training because of the storm.','Họ hủy buổi đào tạo vì bão.','caw-LOFF','w',1],
+['bring up','brɪŋ‿ˈʌp','nêu ra (vấn đề)','I will bring up this issue at the meeting.','Tôi sẽ nêu vấn đề này trong cuộc họp.','brin-GUP','w',1],
+['come up with','kʌm‿ˈʌp wɪð','nghĩ ra (ý tưởng, giải pháp)','He came up with a good idea to save energy.','Anh ấy nghĩ ra một ý hay để tiết kiệm điện.','ca-MUP with','w',0],
+['run out of','rʌn‿ˈaʊt‿əv','hết, cạn (hàng, nguyên liệu)','We are running out of calcium carbonate.','Chúng ta sắp hết bột đá rồi.','ra-NAU-təv','w',0],
+['take over','teɪk‿ˈəʊvə','tiếp quản, nhận bàn giao','Lan will take over the night shift next month.','Tháng sau Lan sẽ nhận ca đêm.','tay-KO-və','w',1],
+['hand over','hænd‿ˈəʊvə','bàn giao','Please hand over the keys to the next shift.','Vui lòng bàn giao chìa khóa cho ca sau.','han-DO-və','w',1],
+['keep up with','kiːp‿ˈʌp wɪð','theo kịp','The packing team can\'t keep up with the line.','Tổ đóng bao không theo kịp line.','kee-PUP with','w',0],
+['catch up','kætʃ‿ˈʌp','bắt kịp; hỏi han, cập nhật','We need to work on Saturday to catch up.','Chúng ta cần làm thứ Bảy để bắt kịp tiến độ.','ca-CHUP','w',0],
+['speed up','spiːd‿ˈʌp','tăng tốc','Can we speed up the line a little?','Mình tăng tốc line lên chút được không?','spee-DUP','w',1],
+['slow down','sləʊ ˈdaʊn','chậm lại','Slow down when you drive the forklift.','Chạy chậm lại khi lái xe nâng.','','w',1],
+['back up','bæk‿ˈʌp','sao lưu; ủng hộ','Remember to back up the production data.','Nhớ sao lưu dữ liệu sản xuất.','ba-KUP','w',1],
+['put on','pʊt‿ˈɒn','mặc, đeo vào','Put on your gloves and safety glasses.','Đeo găng tay và kính bảo hộ vào.','pu-TON','w',1],
+['cut down on','kʌt ˈdaʊn‿ɒn','cắt giảm','We want to cut down on electricity costs.','Chúng tôi muốn cắt giảm chi phí điện.','cut DOW-non','w',0],
+['work out','wɜːk‿ˈaʊt','tính ra, tìm ra cách; tập thể dục','Let\'s work out how many bags we need.','Mình tính xem cần bao nhiêu bao.','wor-KOUT','w',1],
+['get back to','ɡet ˈbæk tə','trả lời lại sau','I\'ll get back to you this afternoon.','Chiều nay tôi sẽ trả lời anh.','','w',0],
+['run into','rʌn‿ˈɪntə','gặp phải (bất ngờ)','We ran into a problem with the new supplier.','Chúng tôi gặp vấn đề với nhà cung cấp mới.','ra-NIN-tə','w',0],
+['fall behind','fɔːl bɪˈhaɪnd','bị chậm, tụt lại','We fell behind schedule last week.','Tuần trước chúng tôi bị chậm tiến độ.','','w',0],
+['lay off','leɪ‿ˈɒf','cho nghỉ việc','The company didn\'t lay off any workers.','Công ty không cho công nhân nào nghỉ việc.','lay-YOFF','w',1],
+['check out','tʃek‿ˈaʊt','kiểm tra, xem thử; trả phòng','Can you check out the noise from motor three?','Anh xem thử tiếng kêu ở động cơ số ba được không?','che-KOUT','w',1],
+['get up','ɡet‿ˈʌp','thức dậy, ngồi dậy','I get up at six on weekdays.','Ngày thường tôi dậy lúc sáu giờ.','ge-TUP','l',0],
+['wake up','weɪk‿ˈʌp','tỉnh giấc','I woke up early because of the rain.','Tôi tỉnh dậy sớm vì trời mưa.','way-KUP','l',1],
+['look for','ˈlʊk fə','tìm kiếm','I\'m looking for my phone.','Tôi đang tìm điện thoại.','','l',0],
+['look after','lʊk‿ˈɑːftə','chăm sóc, trông nom','My mother looks after my son on weekdays.','Ngày thường mẹ tôi trông con trai tôi.','loo-KAF-tə','l',0],
+['look forward to','lʊk ˈfɔːwəd tə','mong chờ','I\'m looking forward to the holiday.','Tôi đang mong kỳ nghỉ.','','l',0],
+['get along with','ɡet‿əˈlɒŋ wɪð','hòa hợp với','I get along with my new team.','Tôi hòa hợp với nhóm mới.','ge-tə-LONG with','l',0],
+['hang out','hæŋ‿ˈaʊt','đi chơi, tụ tập','We often hang out at a café on Sunday.','Chủ nhật chúng tôi hay ra quán cà phê chơi.','han-GOUT','l',0],
+['eat out','iːt‿ˈaʊt','ăn ngoài','Let\'s eat out tonight.','Tối nay mình ăn ngoài nhé.','ea-TOUT','l',0],
+['drop by','drɒp ˈbaɪ','ghé qua','I\'ll drop by your house after work.','Tan làm tôi sẽ ghé nhà chị.','','l',0],
+['calm down','kɑːm ˈdaʊn','bình tĩnh lại','Calm down, everything is OK.','Bình tĩnh nào, mọi thứ ổn cả.','','l',1],
+['give up','ɡɪv‿ˈʌp','từ bỏ','Don\'t give up, your English is getting better.','Đừng bỏ cuộc, tiếng Anh của chị đang tốt lên.','gi-VUP','l',1],
+['go on','ɡəʊ‿ˈɒn','tiếp tục; xảy ra','Please go on, I\'m listening.','Chị cứ nói tiếp, tôi đang nghe.','go-WON','l',0],
+['come back','kʌm ˈbæk','quay lại','I\'ll come back in ten minutes.','Mười phút nữa tôi quay lại.','','l',0],
+['grow up','ɡrəʊ‿ˈʌp','lớn lên','I grew up in a small village in Nghe An.','Tôi lớn lên ở một làng nhỏ ở Nghệ An.','gro-WUP','l',0],
+['try on','traɪ‿ˈɒn','mặc thử','Can I try on this jacket?','Tôi mặc thử áo khoác này được không?','try-YON','l',1],
+['cheer up','tʃɪər‿ˈʌp','vui lên','Cheer up! Tomorrow will be better.','Vui lên nào! Ngày mai sẽ tốt hơn.','chee-RUP','l',1],
+['turn down','tɜːn ˈdaʊn','từ chối; vặn nhỏ','Can you turn down the music, please?','Anh vặn nhỏ nhạc giúp tôi nhé?','','l',1],
+['show up','ʃəʊ‿ˈʌp','có mặt, xuất hiện','Only half of the team showed up on time.','Chỉ một nửa nhóm có mặt đúng giờ.','sho-WUP','l',0],
+['hold on','həʊld‿ˈɒn','chờ một chút (điện thoại)','Hold on, I\'ll call him for you.','Chờ chút, tôi gọi anh ấy cho chị.','hol-DON','l',0],
+['sit down','sɪt ˈdaʊn','ngồi xuống','Please sit down and have some tea.','Mời ngồi xuống uống chén trà.','','l',0],
+['take care of','teɪk ˈkeər‿əv','chăm lo, lo liệu','Don\'t worry, I\'ll take care of it.','Đừng lo, tôi sẽ lo việc đó.','take CAI-rəv','l',0],
+['put up with','pʊt‿ˈʌp wɪð','chịu đựng','I can\'t put up with this noise any longer.','Tôi không chịu nổi tiếng ồn này nữa.','pu-TUP with','l',0],
+['get over','ɡet‿ˈəʊvə','vượt qua, khỏi (ốm, buồn)','It took me a week to get over the flu.','Tôi mất một tuần mới khỏi cúm.','ge-TO-və','l',0],
+['pass on','pɑːs‿ˈɒn','chuyển lời, chuyển tiếp','I\'ll pass on your message to the director.','Tôi sẽ chuyển lời chị tới giám đốc.','pa-SON','l',1],
+['check in','tʃek‿ˈɪn','làm thủ tục nhận phòng, lên máy bay','We can check in at two o\'clock.','Hai giờ chúng ta làm thủ tục nhận phòng được.','che-KIN','l',0],
+['go out','ɡəʊ‿ˈaʊt','ra ngoài, đi chơi; (đèn) tắt','Do you want to go out for dinner?','Chị có muốn đi ăn tối không?','go-WOUT','l',0],
+['come in','kʌm‿ˈɪn','đi vào','Come in, please. The door is open.','Mời vào, cửa mở đấy.','ca-MIN','l',0],
+['clean up','kliːn‿ˈʌp','dọn dẹp','Let\'s clean up the area before we go home.','Mình dọn khu vực trước khi về nhé.','clea-NUP','l',1],
+['throw away','θrəʊ‿əˈweɪ','vứt đi','Don\'t throw away the empty bags.','Đừng vứt bao rỗng đi.','thro-wə-WAY','l',1],
+['end up','end‿ˈʌp','rốt cuộc, cuối cùng thì','We ended up staying until ten.','Rốt cuộc chúng tôi ở lại đến mười giờ.','en-DUP','l',0],
+['pick up','pɪk‿ˈʌp','nhặt lên; đón; nghe máy','I have to pick up my son at five.','Năm giờ tôi phải đón con.','pi-KUP','l',1],
+['take off','teɪk‿ˈɒf','cởi ra; (máy bay) cất cánh','Please take off your shoes here.','Vui lòng cởi giày ở đây.','tay-KOFF','l',1]
+];
+const PV=PVS.map((x,i)=>({i,w:x[0],ipa:x[1],vn:x[2],ex:x[3],exvn:x[4],nn:x[5],g:x[6],sep:!!x[7],pos:'cụm động từ',pv:true}));
+/* ---- dạng chia của động từ để nhận ra "took off", "picking it up"… ---- */
+const PV_IRR={take:['took','taken'],get:['got','gotten'],come:['came'],go:['went','gone'],run:['ran'],give:['gave','given'],break:['broke','broken'],bring:['brought'],find:['found'],hold:['held'],fall:['fell','fallen'],send:['sent'],deal:['dealt'],catch:['caught'],keep:['kept'],lay:['laid'],grow:['grew','grown'],throw:['threw','thrown'],wake:['woke','woken'],sit:['sat'],eat:['ate','eaten'],show:['shown'],hang:['hung'],speed:['sped'],cut:[],put:[],set:[],shut:[]};
+const PV_DBL=new Set(['put','set','get','cut','run','shut','sit','drop','stop','plan']);
+function pvForms(v){const f=new Set([v]);const irr=PV_IRR[v]||[];irr.forEach(x=>f.add(x));const dbl=PV_DBL.has(v);
+  if(/[^aeiou]y$/.test(v)){f.add(v.slice(0,-1)+'ies');f.add(v.slice(0,-1)+'ied');f.add(v+'ing')}
+  else if(/e$/.test(v)&&!/ee$/.test(v)){f.add(v+'s');f.add(v.slice(0,-1)+'ing');if(!PV_IRR[v])f.add(v+'d')}
+  else{f.add(/(s|sh|ch|x|o)$/.test(v)?v+'es':v+'s');f.add(dbl?v+v.slice(-1)+'ing':v+'ing');if(!PV_IRR[v])f.add(dbl?v+v.slice(-1)+'ed':v+'ed')}
+  return [...f].sort((a,b)=>b.length-a.length)}
+const PV_OBJ="(?:\\s+(?:it|them|him|her|me|us|you|this|that|everything|something|(?:the|a|an|my|our|your|his|their|this|that)\\s+[a-z]+))?";
+PV.forEach(p=>{const ws=p.w.split(' '),v=ws[0],rest=ws.slice(1).join('\\s+');const vf='(?:'+pvForms(v).join('|')+')';
+  p.re=new RegExp("\\b"+vf+(p.sep&&ws.length===2?PV_OBJ:'')+"\\s+"+rest+"\\b",'i')});
+function pvFindAll(text){const out=[];PV.forEach(p=>{const re=new RegExp(p.re.source,'gi');let m;while((m=re.exec(text))){out.push({p,s:m.index,e:m.index+m[0].length})}});
+  out.sort((a,b)=>a.s-b.s||(b.e-b.s)-(a.e-a.s));const res=[];let end=-1;out.forEach(o=>{if(o.s>=end){res.push(o);end=o.e}});return res}
+const pvIn=text=>[...new Set(pvFindAll(text).map(o=>o.p.i))];
+/* ---- đưa cụm động từ vào kho từ vựng (lịch ôn, dịch, kiểm tra) ---- */
+PV.forEach(p=>{VALL.push(p);vReg(p)});
+const pvK=p=>vK(p.w);
+/* ---- cách đọc: chỗ nhấn, đọc nối, tách được ---- */
+function pvHow(p){const ws=p.w.split(' '),toks=p.ipa.replace(/‿/g,' ').split(/\s+/);let st=toks.findIndex(t=>t.includes('ˈ'));const sw=ws[st]||ws[ws.length-1];
+  const tips=[];
+  tips.push('Nhấn mạnh vào <b>'+esc(sw.toUpperCase())+'</b>'+(st>0?': tiểu từ đọc to, rõ và cao hơn động từ.':st===0?': cụm này nhấn vào động từ, từ sau đọc nhẹ.':'.'));
+  if(p.ipa.includes('‿'))tips.push('Đọc nối, không ngắt giữa các từ'+(p.nn?': nghe gần như <b>'+esc(p.nn)+'</b>':'')+'. Âm cuối của từ trước dính sang nguyên âm của từ sau.');
+  else if(/(t|d|k|p)$/.test(ws[0])&&ws[1]&&!/^[aeiou]/.test(ws[1]))tips.push('Âm cuối <b>'+esc(ws[0].slice(-1))+'</b> của “'+esc(ws[0])+'” chỉ chặn lưỡi, không bật hơi “tờ/đờ”, rồi nói luôn từ sau.');
+  if(p.sep)tips.push('Tách được: có thể nói <i>'+esc(ws[0]+' the machine '+ws.slice(1).join(' '))+'</i> hoặc <i>'+esc(p.w+' the machine')+'</i>. Với <b>it, them</b> thì bắt buộc đứng giữa: <i>'+esc(ws[0]+' it '+ws.slice(1).join(' '))+'</i>.');
+  else if(ws.length>1)tips.push('Không tách: tân ngữ luôn đứng sau cả cụm, ví dụ <i>'+esc(p.ex)+'</i>');
+  return tips}
+/* ---- giao diện ---- */
+(function(){const st=document.createElement('style');st.textContent=`
+.pvw{color:#7a3fd1;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;font-weight:700}
+.pvsheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+.pvsheet>div{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px;box-sizing:border-box}
+.pvhow{margin:8px 0;padding-left:18px}.pvhow li{margin:4px 0}
+.pvchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pvchip{font:inherit;border:1.5px solid #7a3fd1;color:inherit;background:var(--card);border-radius:12px;padding:6px 10px;text-align:left}
+.pvchip b{color:#7a3fd1}.pvchip small{display:block;color:var(--mut,#777);font-size:12px}
+.pvrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+`;document.head.appendChild(st)})();
+function pvSheet(i){const p=PV[i];if(!p)return;const old=document.querySelector('.pvsheet');if(old)old.remove();const inMy=!!vSt()[p.w.toLowerCase()];
+  const d=document.createElement('div');d.className='pvsheet';
+  d.innerHTML=`<div><div style="display:flex;justify-content:space-between;align-items:center"><span class="muted">🔗 Cụm động từ · ${p.g==='w'?'công việc':'đời sống'}</span><button class="ib" data-pvx="1">✕ Đóng</button></div>
+   <div class="vbig" style="color:#7a3fd1">${esc(p.w)}</div><div class="muted">/${esc(p.ipa)}/</div><p style="font-size:18px;margin:6px 0"><b>${esc(p.vn)}</b></p>
+   <b>Cách đọc</b><ul class="pvhow">${pvHow(p).map(t=>'<li>'+t+'</li>').join('')}</ul>
+   <p class="muted" style="margin:4px 0 8px">Ví dụ: ${esc(p.ex)}<br>${esc(p.exvn)}</p>
+   ${pc(pvK(p))}
+   <div class="row" style="margin-top:10px"><button class="ghost" data-pvsave="${i}" ${inMy?'disabled':''}>${inMy?'✓ Đã có trong lịch ôn':'＋ Thêm vào lịch ôn từ'}</button><button class="ghost" data-a="pvOpen" data-pvx="1">📋 Tất cả cụm động từ</button></div></div>`;
+  document.body.appendChild(d);speak(p.w,0.85)}
+document.addEventListener('click',e=>{const x=e.target;if(x.closest&&x.closest('.pvsheet')){const s=x.closest('.pvsheet');
+    if(x===s||x.closest('[data-pvx]')){s.remove();if(!x.closest('[data-a="pvOpen"]'))return}
+    const sv=x.closest('[data-pvsave]');if(sv){const p=PV[+sv.dataset.pvsave];vLearn(p.w,1,1);sv.disabled=true;sv.textContent='✓ Đã có trong lịch ôn';toast('Đã thêm “'+esc(p.w)+'” vào lịch ôn. Ngày mai app sẽ hỏi lại.');}}});
+window.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('.pvw');if(w&&!e.target.closest('.pvsheet')){e.stopImmediatePropagation();e.preventDefault();pvSheet(+w.dataset.pv);return}
+  const c=e.target.closest&&e.target.closest('[data-a="pvShow"]');if(c){e.stopImmediatePropagation();pvSheet(+c.dataset.i)}},true);
+/* ---- tô màu tự động ---- */
+const PV_SEL='#v-talk .bub, #v-talk .opt, #v-shadow .subs .ln, #v-vocab .subs .ln, #v-vocab .vcard .muted, #v-trans .vcard, .pc .pex';
+function pvDecoWords(ln){const ws=[...ln.querySelectorAll('span.w')];if(!ws.length)return false;let txt='',pos=[];ws.forEach((w,k)=>{if(k)txt+=' ';pos.push([txt.length,k]);txt+=w.textContent});
+  pvFindAll(txt).forEach(o=>{pos.forEach(([s,k])=>{const e=s+ws[k].textContent.length;if(s<o.e&&e>o.s){ws[k].classList.add('pvw');ws[k].dataset.pv=o.p.i}})});return true}
+function pvDecoText(root){const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('.pvw,small,script,style,textarea,input,.pvsheet'))return NodeFilter.FILTER_REJECT;return /[a-z]/i.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
+  nodes.forEach(n=>{const t=n.nodeValue,ms=pvFindAll(t);if(!ms.length)return;const fr=document.createDocumentFragment();let at=0;
+    ms.forEach(o=>{if(o.s>at)fr.appendChild(document.createTextNode(t.slice(at,o.s)));const b=document.createElement('b');b.className='pvw';b.dataset.pv=o.p.i;b.textContent=t.slice(o.s,o.e);fr.appendChild(b);at=o.e});
+    if(at<t.length)fr.appendChild(document.createTextNode(t.slice(at)));n.parentNode.replaceChild(fr,n)})}
+let PV_BUSY=false;
+function pvDecorate(){if(PV_BUSY)return;PV_BUSY=true;try{document.querySelectorAll(PV_SEL).forEach(el=>{if(el.dataset.pvd)return;el.dataset.pvd='1';if(!pvDecoWords(el))pvDecoText(el)})}catch(e){}PV_BUSY=false}
+{let tmr=0;const mo=new MutationObserver(()=>{if(PV_BUSY)return;clearTimeout(tmr);tmr=setTimeout(pvDecorate,40)});mo.observe(document.body,{childList:true,subtree:true})}
+/* ---- 6 hội thoại dày cụm động từ ---- */
+TLV[5]='Cụm động từ';
+const PVTALKS=[
+{id:'pv-breakdown',lv:5,t:'Máy hỏng đầu ca',who:'Mark, kỹ sư bảo trì',ctx:'Đầu ca sáng, máy đùn line 3 hỏng. Chị gọi kỹ sư bảo trì và cùng tìm cách xử lý.',
+ turns:[
+  ["Morning, Lan. I heard line three broke down. What happened?","Chào Lan. Nghe nói line ba hỏng. Có chuyện gì vậy?",[["It shut down suddenly at six. We don't know why yet.","Nó dừng đột ngột lúc sáu giờ. Chúng tôi chưa biết vì sao."],["The extruder broke down when we started it up.","Máy đùn hỏng khi chúng tôi khởi động."]]],
+  ["OK. Did anyone turn off the main power?","Được. Có ai tắt nguồn chính chưa?",[["Yes, the operator turned it off right away.","Rồi, công nhân tắt ngay lập tức."],["Not yet. Can you turn it off for me?","Chưa. Anh tắt giúp tôi được không?"]]],
+  ["Good. I'll look into the motor first. It could be overheating.","Tốt. Tôi sẽ xem động cơ trước. Có thể nó bị quá nhiệt."],
+  ["How long do you need to find out the cause?","Anh cần bao lâu để tìm ra nguyên nhân?",[["Please find out the cause as soon as you can.","Anh tìm nguyên nhân nhanh nhất có thể nhé."],["Do you think you can sort it out before lunch?","Anh nghĩ có xử lý xong trước trưa không?"]]],
+  ["Maybe two hours. We might run out of spare fuses, though.","Có lẽ hai tiếng. Nhưng có thể chúng ta hết cầu chì dự phòng."],
+  ["Then we'll fall behind schedule. Can the other lines speed up?","Vậy chúng ta sẽ chậm tiến độ. Các line khác tăng tốc được không?",[["Yes, I'll ask line four to speed up a little.","Được, tôi sẽ bảo line bốn tăng tốc một chút."],["I don't think so. We need to catch up on Saturday.","Tôi nghĩ là không. Chúng ta cần làm bù thứ Bảy."]]],
+  ["Please remind the team to put on their gloves near the machine.","Nhắc mọi người đeo găng tay khi đến gần máy nhé.",[["Sure. I'll pass on the message right now.","Chắc chắn. Tôi chuyển lời ngay bây giờ."],["Of course. Safety first.","Tất nhiên. An toàn là trên hết."]]],
+  ["I'll get back to you when I know more.","Khi biết thêm tôi sẽ báo lại chị.",[["Thanks, Mark. Call me if you run into any problems.","Cảm ơn Mark. Gặp vấn đề gì thì gọi tôi."],["Great. I'll fill in the breakdown report.","Tốt. Tôi sẽ điền biên bản sự cố."]]]
+ ].map(t=>t.length===2?[t[0],t[1],[["OK, please go on.","Được, anh cứ làm tiếp đi."],["Thanks. Let me know what you find out.","Cảm ơn. Tìm ra gì thì báo tôi nhé."]]]:t),
+ end:["The motor is fixed. You can start up the line again.","Động cơ sửa xong rồi. Chị khởi động line lại được."]},
+{id:'pv-handover',lv:5,t:'Bàn giao ca',who:'Hùng, trưởng ca đêm',ctx:'Cuối ca đêm, anh Hùng bàn giao lại cho chị những việc đang dở.',
+ turns:[
+  ["Hi, Lan. I'm ready to hand over the shift.","Chào Lan. Tôi sẵn sàng bàn giao ca.",[["Thanks, Hung. Let's go over everything quickly.","Cảm ơn Hùng. Mình rà nhanh mọi việc nhé."],["Good morning. What should I know before I take over?","Chào anh. Tôi cần biết gì trước khi nhận ca?"]]],
+  ["Line two is fine, but we ran into a problem with the packing machine.","Line hai ổn, nhưng chúng tôi gặp sự cố ở máy đóng bao.",[["What kind of problem? Did you sort it out?","Sự cố gì vậy? Anh xử lý xong chưa?"],["Oh no. Is it still running?","Ôi. Nó còn chạy không?"]]],
+  ["We fixed it, but the packers couldn't keep up with the line for an hour.","Đã sửa rồi, nhưng tổ đóng bao không theo kịp line trong một tiếng.",[["So we have to catch up this morning.","Vậy sáng nay chúng ta phải bắt kịp."],["I'll ask two more workers to help out.","Tôi sẽ nhờ thêm hai công nhân phụ."]]],
+  ["Also, we're running out of bags. About two hundred left.","Ngoài ra, sắp hết bao. Còn khoảng hai trăm cái.",[["I'll call the warehouse and sort it out.","Tôi sẽ gọi kho và thu xếp."],["Thanks for pointing that out.","Cảm ơn anh đã chỉ ra."]]],
+  ["The QC team wants us to carry out an extra moisture test today.","Đội QC muốn hôm nay làm thêm một lần đo độ ẩm.",[["OK. I'll set it up at ten.","Được. Mười giờ tôi sẽ sắp xếp."],["Why? Did they find out something wrong?","Sao vậy? Họ phát hiện điều gì sai à?"]]],
+  ["One customer brought up a complaint about colour. They're looking into it.","Một khách hàng nêu khiếu nại về màu. Họ đang xem xét.",[["I see. Please hand in the batch records, then.","Hiểu rồi. Vậy anh nộp hồ sơ lô hàng nhé."],["I hope they figure it out soon.","Hy vọng họ sớm tìm ra."]]],
+  ["Here's the logbook. I filled in everything.","Đây là sổ giao ca. Tôi đã điền đầy đủ.",[["Perfect. You can go home and get some sleep.","Tuyệt. Anh về nhà ngủ đi."],["Thanks, Hung. I'll take care of the rest.","Cảm ơn Hùng. Phần còn lại tôi lo."]]]],
+ end:["Thanks, Lan. Call me if anything comes up. Bye!","Cảm ơn Lan. Có gì phát sinh thì gọi tôi. Chào nhé!"]},
+{id:'pv-planning',lv:5,t:'Họp kế hoạch tuần',who:'Anh Sơn, giám đốc nhà máy',ctx:'Họp kế hoạch: thiếu nguyên liệu, có thể phải hoãn giao hàng, cần cắt giảm chi phí.',
+ turns:[
+  ["Let's start. Lan, can you go over last week's numbers?","Bắt đầu nhé. Lan, chị rà lại số liệu tuần trước được không?",[["Sure. We fell behind by about thirty tonnes.","Vâng. Chúng ta chậm khoảng ba mươi tấn."],["Of course. Output was good, but energy costs went up.","Vâng. Sản lượng tốt nhưng chi phí điện tăng."]]],
+  ["Why did we fall behind?","Vì sao chúng ta bị chậm?",[["Line three broke down twice, and we ran out of powder on Friday.","Line ba hỏng hai lần, và thứ Sáu hết bột."],["We had to shut down two lines for maintenance.","Chúng ta phải dừng hai line để bảo trì."]]],
+  ["Can we catch up this week?","Tuần này có bắt kịp được không?",[["Yes, if we speed up line four and work on Saturday.","Được, nếu tăng tốc line bốn và làm thêm thứ Bảy."],["I think so. I'll work out a new plan today.","Tôi nghĩ là được. Hôm nay tôi sẽ làm kế hoạch mới."]]],
+  ["The supplier can't send out the powder until Wednesday.","Nhà cung cấp chưa gửi bột được đến thứ Tư."],
+  ["Then we may need to put off the delivery to ABC Plastics.","Vậy có thể chúng ta phải hoãn giao hàng cho ABC Plastics.",[["I'll call them and explain. I'm sure they'll put up with a short delay.","Tôi sẽ gọi giải thích. Chắc họ chấp nhận chậm một chút."],["Let's not call off the order. Maybe we can deliver half first.","Đừng hủy đơn. Có lẽ giao trước một nửa."]]],
+  ["Good idea. We also need to cut down on electricity.","Ý hay. Chúng ta cũng cần cắt giảm điện."],
+  ["Has anyone come up with a plan to save energy?","Đã ai nghĩ ra kế hoạch tiết kiệm điện chưa?",[["We could turn off the lights and fans during breaks.","Có thể tắt đèn và quạt trong giờ nghỉ."],["I'd like to bring up the idea of running the big mixer at night.","Tôi muốn nêu ý chạy máy trộn lớn vào ban đêm."]]],
+  ["Great. Please hand in a short proposal by Friday.","Tốt. Chị nộp một đề xuất ngắn trước thứ Sáu nhé.",[["No problem. I'll get back to you on Friday.","Không vấn đề. Thứ Sáu tôi sẽ báo lại anh."],["OK. I'll go over the numbers with the engineers first.","Vâng. Tôi sẽ rà số liệu với các kỹ sư trước."]]]
+ ].map(t=>t.length===2?[t[0],t[1],[["That's a problem. Let's work out what to do.","Vậy là có vấn đề. Mình tính xem làm gì."],["I agree. Let's look into it.","Tôi đồng ý. Mình xem xét việc đó."]]]:t),
+ end:["Thanks, everyone. Let's meet again next Monday.","Cảm ơn mọi người. Thứ Hai tuần sau họp tiếp."]},
+{id:'pv-weekend',lv:5,t:'Cuối tuần làm gì?',who:'Mai, bạn thân',ctx:'Bạn gọi rủ chị đi chơi cuối tuần. Hai người nói chuyện và hẹn nhau.',
+ turns:[
+  ["Hi Lan! Are you free this weekend? Let's hang out!","Lan ơi! Cuối tuần rảnh không? Đi chơi đi!",[["I'd love to! I'm looking forward to a break.","Thích lắm! Tôi đang mong được nghỉ."],["Maybe. I have to work on Saturday morning to catch up.","Có lẽ. Sáng thứ Bảy tôi phải làm bù."]]],
+  ["How about Sunday? We can eat out and go shopping.","Chủ nhật thì sao? Mình ăn ngoài rồi đi mua sắm.",[["Sunday is great. What time should we go out?","Chủ nhật được. Mấy giờ mình đi?"],["Sounds good. I want to try on some new shoes.","Nghe hay đấy. Tôi muốn thử vài đôi giày mới."]]],
+  ["Let's meet at ten. I'll pick you up.","Mười giờ nhé. Tôi qua đón chị.",[["Perfect. I'll get up early and get ready.","Tuyệt. Tôi sẽ dậy sớm chuẩn bị."],["Thanks! Don't show up late this time!","Cảm ơn! Lần này đừng đến muộn nhé!"]]],
+  ["Ha ha, I won't. How is your son? Who looks after him on weekends?","Haha, không đâu. Con trai chị sao rồi? Cuối tuần ai trông cháu?",[["My mother looks after him. They get along very well.","Mẹ tôi trông. Hai bà cháu rất hợp nhau."],["He can come with us. He's growing up so fast!","Cháu đi cùng được. Cháu lớn nhanh lắm!"]]],
+  ["You sound tired. Is work OK?","Nghe chị mệt. Công việc ổn không?",[["It's busy. A machine broke down, but we sorted it out.","Bận lắm. Máy hỏng, nhưng đã xử lý xong."],["I'm OK. I just need to calm down and relax.","Tôi ổn. Chỉ cần bình tĩnh và thư giãn."]]],
+  ["Cheer up! A day out will help. Don't give up on your English, either!","Vui lên! Đi chơi một ngày sẽ đỡ hơn. Cũng đừng bỏ tiếng Anh nhé!",[["I won't. I practise every day now.","Không đâu. Giờ ngày nào tôi cũng luyện."],["Thanks, Mai. You always cheer me up.","Cảm ơn Mai. Bạn luôn làm tôi vui."]]],
+  ["OK, I have to go. I'll call you on Saturday night.","Thôi, tôi phải đi. Tối thứ Bảy tôi gọi nhé.",[["Great. See you on Sunday!","Tuyệt. Hẹn gặp Chủ nhật!"],["OK. Drop by my house first and have some tea.","Ừ. Ghé nhà tôi uống trà trước nhé."]]]],
+ end:["See you! Have a good week!","Hẹn gặp nhé! Tuần mới vui vẻ!"]},
+{id:'pv-phone',lv:5,t:'Gọi điện đổi lịch hẹn',who:'Thư ký của ông Kim, đối tác Hàn Quốc',ctx:'Chị gọi cho đối tác để dời cuộc gặp vì lịch sản xuất thay đổi.',
+ turns:[
+  ["Good morning, Han Shin Company. How can I help you?","Chào buổi sáng, công ty Han Shin xin nghe. Tôi giúp gì được ạ?",[["Good morning. This is Lan from the factory. Could I speak to Mr Kim?","Chào chị. Tôi là Lan ở nhà máy. Tôi nói chuyện với ông Kim được không?"],["Hello. I'm calling about our meeting on Thursday.","Xin chào. Tôi gọi về cuộc họp thứ Năm."]]],
+  ["Hold on, please. I'm sorry, he's in a meeting. Can I take a message?","Xin chờ chút. Xin lỗi, ông ấy đang họp. Chị nhắn lại được không?",[["Yes, please. We need to put off our meeting on Thursday.","Vâng. Chúng tôi cần hoãn cuộc gặp thứ Năm."],["Sure. Could you pass on a message to him?","Vâng. Chị chuyển lời giúp tôi nhé?"]]],
+  ["Of course. Is there a problem?","Tất nhiên. Có vấn đề gì không ạ?",[["We ran into a delay with raw materials.","Chúng tôi gặp chậm trễ về nguyên liệu."],["Our production plan changed, so I can't come on Thursday.","Kế hoạch sản xuất thay đổi nên thứ Năm tôi không đến được."]]],
+  ["I see. When would you like to set up a new time?","Tôi hiểu. Chị muốn hẹn lại lúc nào?",[["Is next Monday afternoon OK?","Chiều thứ Hai tuần sau được không?"],["Any time next week is fine for me.","Tuần sau lúc nào tôi cũng được."]]],
+  ["Let me check... Monday at two works. Should he call you back?","Để tôi xem... Thứ Hai lúc hai giờ được. Ông ấy có cần gọi lại cho chị không?",[["Yes, please. He can get back to me on this number.","Vâng. Ông ấy có thể gọi lại cho tôi số này."],["No need. Just send me an email to confirm.","Không cần. Chỉ cần gửi email xác nhận."]]],
+  ["No problem. I'll make sure he finds out today.","Không sao. Tôi sẽ đảm bảo ông ấy biết trong hôm nay.",[["Thank you. Sorry for calling off at short notice.","Cảm ơn chị. Xin lỗi vì hủy gấp."],["Thanks a lot. I'm looking forward to meeting him.","Cảm ơn nhiều. Tôi mong được gặp ông ấy."]]]],
+ end:["You're welcome. Have a nice day!","Không có gì ạ. Chúc chị một ngày tốt lành!"]},
+{id:'pv-hotel',lv:5,t:'Đi công tác ở khách sạn',who:'Lễ tân khách sạn',ctx:'Chị đi công tác, làm thủ tục khách sạn và hỏi thông tin.',
+ turns:[
+  ["Good evening. Welcome to Green Hotel. Are you checking in?","Chào buổi tối. Chào mừng đến Green Hotel. Chị nhận phòng ạ?",[["Yes, I'd like to check in. My name is Lan Nguyen.","Vâng, tôi muốn nhận phòng. Tôi tên Lan Nguyễn."],["Yes, please. I booked a room for three nights.","Vâng. Tôi đã đặt phòng ba đêm."]]],
+  ["Thank you. Could you fill in this form, please?","Cảm ơn chị. Chị điền giúp phiếu này nhé?",[["Sure. Can I borrow a pen?","Vâng. Cho tôi mượn cây bút."],["Of course. Here you are.","Tất nhiên. Đây ạ."]]],
+  ["Your room is on the eighth floor. What time do you usually get up?","Phòng chị ở tầng tám. Chị thường dậy lúc mấy giờ?",[["About six. Can you give me a wake-up call?","Khoảng sáu giờ. Gọi báo thức giúp tôi nhé?"],["Early. What time is breakfast?","Sớm. Mấy giờ có bữa sáng?"]]],
+  ["Breakfast starts at six thirty. Would you like us to pick you up from the airport on Friday?","Bữa sáng bắt đầu lúc sáu rưỡi. Thứ Sáu chị có cần xe đưa ra sân bay không?",[["No thanks, I'll come back by taxi.","Không, cảm ơn. Tôi sẽ đi taxi."],["Yes, please. My flight takes off at nine.","Vâng. Máy bay của tôi cất cánh lúc chín giờ."]]],
+  ["No problem. Is there anything else I can help with?","Không sao ạ. Chị cần giúp gì nữa không?",[["Yes. The air conditioner is too loud. Can someone check it out?","Có. Máy lạnh kêu to quá. Có ai xem giúp không?"],["Can you recommend a good place to eat out nearby?","Gần đây có chỗ nào ăn ngoài ngon không?"]]],
+  ["Of course. I'll take care of it right away.","Tất nhiên. Tôi lo ngay ạ.",[["Thank you. What time do I need to check out?","Cảm ơn. Mấy giờ tôi phải trả phòng?"],["Thanks. I'll go out for a walk now.","Cảm ơn. Giờ tôi ra ngoài đi dạo."]]]],
+ end:["Check-out is at twelve. Enjoy your stay!","Trả phòng lúc mười hai giờ. Chúc chị ở vui vẻ!"]}
+];
+PVTALKS.forEach(t=>{t.voc=[];TALKS.push(t)});
+/* ---- danh sách hội thoại + bảng cụm động từ trong bài ---- */
+{const _rt=renderTalk;renderTalk=function(){_rt();const el=document.getElementById('v-talk');if(!el)return;
+  if(!TK){if(el.querySelector('#pvTalkSec'))return;const st=S.talk||{};const hs=el.querySelectorAll('h2');
+    const html=`<h2 id="pvTalkSec">🔗 Hội thoại cụm động từ</h2><p class="muted">Mỗi câu dùng nhiều cụm động từ hay gặp (turn off, sort out, run out of, pick up…). Cụm động từ được tô màu tím: bấm vào để xem nghĩa, cách đọc nối và luyện nói. <button class="ghost" data-a="pvOpen" style="margin-top:6px">📋 Xem tất cả ${PV.length} cụm động từ</button></p><div class="list">${TALKS.map((x,i)=>x.lv!==5?'':`<button class="les" data-a="tkGo" data-d="${i}"><b>${esc(x.t)}</b><span class="pct">${x.turns.length} lượt · ${pvTalkList(x).length} cụm${st[x.id]?' · ✓'+st[x.id].n:''}</span><span class="muted">${esc(x.ctx)}</span></button>`).join('')}</div>`;
+    if(hs[1])hs[1].insertAdjacentHTML('beforebegin',html);else el.insertAdjacentHTML('beforeend',html);return}
+  const D=TALKS[TK.d],L=pvTalkList(D);if(!L.length)return;
+  const anchor=el.querySelector('.tkvoc')||el.querySelector('h1+p');if(anchor&&!el.querySelector('.pvtk'))anchor.insertAdjacentHTML('afterend',`<details class="tkvoc pvtk"${TK.pvopen?' open':''}><summary>🔗 Cụm động từ trong bài (${L.length})</summary><p class="muted" style="margin:6px 0 0">Bấm vào cụm để xem nghĩa, chỗ nhấn, cách đọc nối và luyện nói.</p><div class="pvchips">${L.map(i=>`<button class="pvchip" data-a="pvShow" data-i="${i}"><b>${esc(PV[i].w)}</b> <span class="muted">/${esc(PV[i].ipa)}/</span><small>${esc(PV[i].vn)}</small></button>`).join('')}</div></details>`);
+  const dt=el.querySelector('.pvtk');if(dt)dt.addEventListener('toggle',()=>{TK&&(TK.pvopen=dt.open)});
+  if(TK.done){const box=el.querySelector('.box');if(box&&!el.querySelector('#pvRev'))box.insertAdjacentHTML('afterend',`<h2 id="pvRev">Ôn cụm động từ của bài</h2><p class="muted">Nghe, nói và chấm từng cụm. Nhớ đọc nối và nhấn vào tiểu từ.</p>${L.map(i=>pc(pvK(PV[i]))).join('')}`)}}}
+function pvTalkList(D){if(D._pv)return D._pv;let t=D.turns.map(x=>x[0]+' . '+x[2].map(o=>o[0]).join(' . ')).join(' . ')+' . '+(D.end?D.end[0]:'');return D._pv=pvIn(t)}
+/* ---- màn hình tất cả cụm động từ ---- */
+let PVF='w';
+(function(){const app=document.querySelector('#v-test');if(app&&!document.getElementById('v-pv')){const s=document.createElement('section');s.className='view';s.id='v-pv';app.after(s)}
+  const _show=show;show=function(v){_show(v);if(v==='pv')renderPV()}})();
+function renderPV(){const el=document.getElementById('v-pv');if(!el)return;const st=vSt(),L=PV.filter(p=>p.g===PVF),learned=PV.filter(p=>st[p.w.toLowerCase()]).length;
+  el.innerHTML=`<button class="back" data-a="pvBack">‹ Quay lại</button><h1>Cụm động từ thông dụng</h1>
+  <p class="muted">${PV.length} cụm hay dùng nhất ở chỗ làm và ngoài đời sống. Đã vào lịch học: <b>${learned}/${PV.length}</b>. Mỗi ngày bài Từ vựng tự thêm 2 cụm mới.</p>
+  <div class="how"><div><b>1. Nhấn vào tiểu từ:</b> turn <b>OFF</b>, pick <b>UP</b>, find <b>OUT</b>. Tiểu từ đọc to và cao hơn động từ. Một số cụm có giới từ như <i>look for, deal with</i> thì nhấn vào động từ.</div>
+   <div><b>2. Đọc nối:</b> phụ âm cuối dính sang nguyên âm đầu từ sau: turn‿off nghe như “tur-noff”, pick‿up như “pi-kup”. Không ngắt hơi giữa hai từ.</div>
+   <div><b>3. Tách hay không:</b> cụm “tách được” cho phép chen tân ngữ vào giữa (turn the light off). Với <i>it, them</i> bắt buộc chen giữa: turn <b>it</b> off, không nói “turn off it”.</div></div>
+  <div class="row" style="margin:10px 0"><button class="chip ${PVF==='w'?'on':''}" data-a="pvF" data-g="w">🏭 Công việc (${PV.filter(p=>p.g==='w').length})</button><button class="chip ${PVF==='l'?'on':''}" data-a="pvF" data-g="l">🏠 Đời sống (${PV.filter(p=>p.g==='l').length})</button></div>
+  <div class="vcard">${L.map(p=>`<div class="pvrow"><div style="flex:1"><b style="color:#7a3fd1">${esc(p.w)}</b> <span class="muted">/${esc(p.ipa)}/</span>${st[p.w.toLowerCase()]?' <span class="pill ok">đang ôn</span>':''}<div>${esc(p.vn)}</div></div><div style="display:flex;gap:4px"><button class="ib" data-a="vSay" data-w="${esc(p.w)}">${IC.play}</button><button class="ib" data-a="pvShow" data-i="${p.i}">ⓘ Luyện</button></div></div>`).join('')}</div>`}
+let PV_BACK='vocab';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pvOpen'){PV_BACK=curView&&curView!=='pv'?curView:'vocab';show('pv');window.scrollTo(0,0)}
+  else if(a==='pvBack'){show(PV_BACK||'vocab')}
+  else if(a==='pvF'){PVF=b.dataset.g;renderPV()}});
+/* lối vào ở trang Từ vựng */
+{const _rv=renderVocab;renderVocab=function(){_rv();const el=document.getElementById('v-vocab');if(VV.mode==='home'&&el&&!el.querySelector('#pvEntry')){const ref=el.querySelector('#trEntry')||el.querySelector('#vcEntry');
+  const n=PV.filter(p=>vSt()[p.w.toLowerCase()]).length;const h=`<div id="pvEntry" class="list" style="margin:10px 0"><button class="les" data-a="pvOpen"><b>🔗 Cụm động từ thông dụng</b><span class="pct">${n}/${PV.length} đã học</span><span class="muted">turn off, sort out, run out of, pick up… Nghĩa, chỗ nhấn, cách đọc nối, ví dụ và luyện nói. Mỗi ngày bài học có thêm 2 cụm.</span></button></div>`;
+  if(ref)ref.insertAdjacentHTML('afterend',h)}}}
+/* ---- bài Từ vựng mỗi ngày: thêm 2 cụm động từ ---- */
+vSession=function(){const t=today();if(S.vd&&S.vd.day===t)return S.vd;const n=S.set.vn||8,st=vSt(),q=n>=6?2:1,pick=[];const un=w=>!st[String(w).toLowerCase()];
+  vMy().forEach(x=>{if(pick.length<n-q&&un(x.w))pick.push(x.w)});
+  VALL.forEach(x=>{if(!x.pv&&pick.length<n-q&&un(x.w)&&!pick.includes(x.w))pick.push(x.w)});
+  PV.forEach(p=>{if(pick.length<n&&un(p.w)&&!pick.includes(p.w))pick.push(p.w)});
+  VALL.forEach(x=>{if(pick.length<n&&un(x.w)&&!pick.includes(x.w))pick.push(x.w)});
+  S.vd={day:t,words:pick,step:0,rev:vDue(),sent:{},quiz:null,done:false};save();return S.vd};
+vStory=function(s){const days=[...new Set(s.words.map(w=>{const e=VALL.find(x=>x.w===w);return e&&e.day>=0?e.day:-1}).filter(d=>d>=0))];
+  let lines=[];days.forEach(d=>lines=lines.concat(VDAYS[d].st));s.words.forEach(w=>{const e=vEx(w),v=VALL.find(x=>x.w===w);if((!v||!(v.day>=0))&&e.ex)lines.push([e.ex,e.exvn||''])});return lines};
+{const _vh=vHas;vHas=function(h,w){const p=PV.find(x=>x.w===String(w).toLowerCase());if(p)return p.re.test(norm(h))||_vh(h,w);return _vh(h,w)}}
+setTimeout(pvDecorate,100);
+
+/* ================= ÔN TỪ: VIẾT TAY / GÕ RỒI HỌC CÁCH ĐỌC =================
+   Ở bước Ôn từ cũ: nhìn nghĩa, viết tay hoặc gõ từ tiếng Anh → app kiểm tra chính tả
+   → hiện thẻ học cách đọc (nghe, chậm, khẩu hình, nói để chấm). Dành cho từ biết nghĩa, biết viết mà chưa biết đọc. */
+{const _vr=vRevHTML;vRevHTML=function(s){let h=_vr(s);const R=VV.rv;if(!R||!R.list.length||R.i>=R.list.length)return h;const w=R.list[R.i],wr=R.wr;
+  const inp=`<div class="muted" style="margin-top:10px">✍️ Biết viết mà chưa biết đọc? Viết tay hoặc gõ từ, app kiểm tra rồi dạy cách đọc.</div>
+   <div style="display:flex;gap:8px;margin-top:6px"><input class="vin" id="vRvIn" placeholder="Viết hoặc gõ từ tiếng Anh" autocomplete="off" autocapitalize="off" spellcheck="false" ${wr?'disabled value="'+esc(wr.v)+'"':''}></div>
+   ${wr?'':`<div class="row" style="margin-top:8px"><button class="ib mic" data-a="vRvWrite">✓ Kiểm tra chữ viết</button>${hwBtn('vRvIn')}</div>`}`;
+  h=h.replace('<div class="fb" hidden></div>',inp+'<div class="fb" hidden></div>');
+  if(wr){const res=`<div class="fb ${wr.ok?'ok':'bad'}" style="margin-top:10px">${wr.ok?'<b>Viết đúng!</b> Giờ học cách đọc từ này ở thẻ dưới.':'<b>Chưa đúng chính tả.</b> Chị viết “'+esc(wr.v)+'”, đúng là <b>'+esc(w)+'</b>. Xem lại cách viết và học cách đọc ở thẻ dưới.'}</div>
+     <p class="muted" style="margin:8px 0 4px">👂 <b>Học cách đọc:</b> bấm Nghe, rồi Chậm; mở Cách đọc xem khẩu hình; bấm Nói để máy chấm. Đọc đạt rồi mới chấm Nhớ ở trên.</p>${pc(vK(w))}`;
+    h=h.replace(/<\/div>\s*$/,res+'</div>')}
+  return h}}
+{const _vg=vGrade;vGrade=function(g){if(VV.rv)VV.rv.wr=null;_vg(g)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="vRvWrite"]');if(!b)return;const R=VV.rv;if(!R)return;const w=R.list[R.i],inp=document.getElementById('vRvIn'),v=(inp&&inp.value||'').trim();
+  if(!v){if(inp)inp.focus();return}const ok=vcOkW(v,vEx(w));R.wr={v,ok};R.shown=true;if(ok)R.ok=true;renderVocab();speak(w,0.8);
+  setTimeout(()=>{const c=document.querySelector('#v-vocab .pc');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},120)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='vRvIn'){e.preventDefault();const b=document.querySelector('[data-a="vRvWrite"]');if(b)b.click()}});
+
+
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
