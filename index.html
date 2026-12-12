@@ -3607,6 +3607,379 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.da
 applySimple();lpHomeCard();if(curView==='home')homeExtras();
 }
 
+
+/* ================= HÌNH MINH HỌA (12/2026) =================
+   1. Tranh tình huống cho mọi hội thoại (người nói được tô sáng theo lượt).
+   2. Hình vẽ cho từ vựng (thẻ luyện, ôn từ), cụm động từ có sơ đồ tiểu từ.
+   3. "Phân tích từng bước" trong Cách đọc: âm tiết, trọng âm, từng âm, khẩu hình, âm cuối, phần của từ.
+   4. Bức tranh thành quả lớn dần khi học và qua các bài kiểm tra, kèm huy hiệu. */
+{
+const K7='#33415c',B7='#4c8bf5',G7='#34a853',A7='#f9ab00',R7='#ea4335',Y7='#9aa0a6',L7='#e8eef9',W7='#fff',SK='#f2c7a5',BR='#8d6e63',SKY='#bcd3f7';
+const r=(x,y,w,h,f,s,rx,sw)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx||0}" fill="${f||'none'}"${s?` stroke="${s}" stroke-width="${sw||3}"`:''}/>`;
+const c=(x,y,R,f,s,sw)=>`<circle cx="${x}" cy="${y}" r="${R}" fill="${f||'none'}"${s?` stroke="${s}" stroke-width="${sw||3}"`:''}/>`;
+const e=(x,y,rx,ry,f,s)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"${s?` stroke="${s}" stroke-width="2.5"`:''}/>`;
+const p=(d,f,s,w)=>`<path d="${d}" fill="${f||'none'}"${s?` stroke="${s}" stroke-width="${w||3}" stroke-linecap="round" stroke-linejoin="round"`:''}/>`;
+const tx=(x,y,t,sz,f,w)=>`<text x="${x}" y="${y}" font-size="${sz}" fill="${f}" font-weight="${w||700}" text-anchor="middle" font-family="system-ui,sans-serif">${t}</text>`;
+const star=(x,y,R,f)=>{let d='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,q=i%2?R*0.45:R;d+=(i?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}return p(d+'z',f)};
+const gearP=(x,y,R,f)=>{let d='';for(let i=0;i<16;i++){const a=Math.PI/8*i,q=i%2?R*0.78:R,a1=a-0.17,a2=a+0.17;d+=(i?'L':'M')+(x+q*Math.cos(a1)).toFixed(1)+' '+(y+q*Math.sin(a1)).toFixed(1)+'L'+(x+q*Math.cos(a2)).toFixed(1)+' '+(y+q*Math.sin(a2)).toFixed(1)}return p(d+'z',f,K7,2.5)};
+const grid=()=>{let s='';for(let i=0;i<3;i++)for(let j=0;j<4;j++)s+=r(14+j*10,31+i*8,6,5,'#c5d3ee',0,1);return s};
+const fig=(x,y,s,o)=>{o=o||{};const sh=o.sh||B7,hr=o.hr||'#3e2723',f=o.f||1;
+  return `<g transform="translate(${x} ${y}) scale(${s})">`+p('M-16 0V-28Q-16 -45 0 -45Q16 -45 16 -28V0z',sh)+
+  (o.hat?'':o.long?p('M-12 -58a12 12 0 0 1 24 0v13q-3 2-5 0v-11q-7-4-14 0v11q-2 2-5 0z',hr):'')+c(0,-58,11,SK)+
+  (o.hat?p('M-13 -61a13 12 0 0 1 26 0z',A7,K7,1.5)+r(-15,-62,30,4,A7,0,2):o.long?p('M-11 -60q4-9 11-9t11 9q-8-3-11-1-4-2-11 1z',hr):p('M-11 -59q1-11 11-11t11 11q-5-5-11-4-6-1-11 4z',hr))+
+  c(-3.5*f+2*f,-58,1.6,K7)+c(3.5*f+2*f,-58,1.6,K7)+p(`M${-3+2*f} -53q3 2.5 6 0`,0,K7,1.4)+(o.vest?p('M-16 -22h32v6h-32z','#ffd54f'):'')+'</g>'};
+/* ---- bộ hình 64×64 ---- */
+const IC7={
+cal:()=>r(8,12,48,44,W7,K7,6)+r(9.5,13.5,45,12,B7,0,4)+p('M20 7v10M44 7v10',0,K7,4)+grid(),
+clock:()=>c(32,32,24,W7,K7)+p('M32 18v15l10 6',0,K7,4)+c(32,32,2.5,K7),
+clip:()=>r(12,10,40,48,W7,K7,5)+r(22,6,20,9,Y7,0,3)+[0,1,2].map(i=>p(`M19 ${25+i*10}l3 3 6-6`,0,G7)+p(`M33 ${26+i*10}h12`,0,Y7)).join(''),
+list1:()=>[[16,R7],[32,A7],[48,Y7]].map(([y,f],i)=>c(14,y,7,f)+tx(14,y+4.5,i+1,11,W7)+p(`M27 ${y}h${28-i*6}`,0,i?Y7:K7,5)).join(''),
+gear:()=>gearP(32,32,24,Y7)+c(32,32,8,W7,K7,2.5),
+person:()=>fig(32,62,0.95,{sh:B7}),
+two:()=>fig(20,62,0.72,{sh:G7})+fig(44,62,0.72,{sh:B7,long:1}),
+team:()=>fig(14,62,0.6,{sh:G7})+fig(50,62,0.6,{sh:A7})+fig(32,64,0.7,{sh:B7,long:1}),
+shake:()=>r(0,27,16,15,B7,0,3)+r(48,27,16,15,G7,0,3)+p('M15 30c7-5 13-5 17-1l10 1 7 1v11l-12 6c-5 2-9 0-12-3l-10-6z',SK,K7,2.5)+p('M27 34l6 4M30 40l5 3M33 31l9 6',0,K7,2),
+bub:()=>p('M6 8h30a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H20l-9 8v-8H6a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z',B7)+p('M30 28h28a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6h-4v8l-9-8H30a6 6 0 0 1-6-6V34a6 6 0 0 1 6-6z',G7)+c(12,20,2.5,W7)+c(21,20,2.5,W7)+c(30,20,2.5,W7)+p('M34 39h20',0,W7,3),
+bub1:()=>p('M10 8h44a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H28l-12 12V44h-6a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z',B7)+p('M16 20h32M16 30h22',0,W7,4),
+bulb:()=>c(32,26,17,A7)+r(25,41,14,10,Y7,0,2)+p('M27 56h10',0,K7,3)+p('M27 30l5 5 5-5M32 35v6',0,'#b37400',2.5)+p('M8 10l5 4M56 10l-5 4M4 28h6M54 28h6',0,A7,3),
+q:()=>c(32,32,25,R7)+tx(32,44,'?',34,W7,800),
+fork:()=>p('M32 60V8',0,K7,4)+p('M32 12h18l7 7-7 7H32z',B7)+p('M32 30H14l-7 7 7 7h18z',G7),
+stop:()=>c(32,32,24,W7,R7,6)+p('M15 49L49 15',0,R7,6),
+target:()=>c(32,32,25,R7)+c(32,32,17,W7)+c(32,32,10,R7)+c(32,32,4,W7)+p('M33 31l20-20',0,K7,3.5)+p('M46 9h8v8',0,K7,3.5),
+ruler:()=>`<g transform="rotate(-35 32 32)">`+r(2,22,60,20,A7,K7,3,2.5)+[8,14,20,26,32,38,44,50,56].map((x,i)=>p(`M${x} 22v${i%2?6:10}`,0,K7,2)).join('')+'</g>',
+mag:()=>c(27,27,17,'#dfe9fb',K7,4)+p('M39 39l16 16',0,K7,8),
+crack:()=>r(8,16,48,32,'#cfd8dc',K7,6)+p('M30 16l6 10-6 6 7 9-4 7',0,R7,4),
+warn:()=>p('M32 6L61 57H3z',A7,K7)+p('M32 24v16',0,K7,5)+c(32,48,3,K7),
+shield:()=>p('M32 5l23 8v17c0 15-10 25-23 29C19 55 9 45 9 30V13z',G7)+p('M21 32l8 8 15-15',0,W7,5),
+hat:()=>p('M11 42a21 20 0 0 1 42 0z',A7,K7)+r(4,41,56,8,A7,K7,3)+p('M32 23v18M24 26v15M40 26v15',0,'#c78a00',2.5),
+aid:()=>r(6,16,52,38,W7,R7,6,4)+r(27,23,10,24,R7)+r(20,30,24,10,R7)+r(24,9,16,8,0,R7,3,3),
+up:()=>p('M8 8v48h48',0,K7)+p('M14 46l12-12 9 7 17-21',0,G7,5)+p('M44 20h8v8',0,G7,5),
+down:()=>p('M8 8v48h48',0,K7)+p('M14 18l12 12 9-7 17 21',0,R7,5)+p('M44 44h8v-8',0,R7,5),
+bars:()=>p('M8 8v48h48',0,K7)+r(15,34,8,20,B7,0,2)+r(28,22,8,32,G7,0,2)+r(41,28,8,26,A7,0,2),
+avg:()=>p('M8 8v48h48',0,K7)+r(15,26,8,28,B7,0,2)+r(28,38,8,16,B7,0,2)+r(41,30,8,24,B7,0,2)+p('M10 34h46',0,R7,2.5)+'<path d="M10 34h46" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/>',
+scale:()=>p('M32 10v44M18 57h28M8 18h48',0,K7,4)+p('M8 18L2 38M8 18l6 20M56 18l-6 20M56 18l6 20',0,K7,2)+p('M0 38a8 6 0 0 0 16 0z',A7)+p('M48 38a8 6 0 0 0 16 0z',A7),
+doc:()=>p('M14 5h26l12 12v42H14z',W7,K7)+p('M40 5v12h12',0,K7)+p('M21 28h22M21 36h22M21 44h14',0,Y7,3),
+contract:()=>p('M14 5h26l12 12v42H14z',W7,K7)+p('M40 5v12h12',0,K7)+p('M21 24h22M21 31h22',0,Y7,3)+p('M20 47c4-8 6 4 9-2s5 4 8-1 4 2 7 0',0,B7,2.5),
+mail:()=>r(5,14,54,36,W7,K7,4)+p('M7 17l25 19 25-19',0,K7),
+box:()=>p('M8 22l24-12 24 12v24L32 58 8 46z','#d7a86e',K7,2.5)+p('M8 22l24 12 24-12M32 34v24',0,K7,2.5)+p('M20 16l24 12',0,'#a1763f',3),
+boxes:()=>[[4,34],[32,34],[18,10]].map(([x,y])=>r(x,y,26,24,'#d7a86e',K7,2,2.5)+p(`M${x+13} ${y}v8`,0,K7,2.5)).join(''),
+tag:()=>p('M34 5h22v22L29 54 10 35z',A7,K7)+c(47,14,3.5,W7,K7,2)+tx(31,37,'$',16,K7),
+coins:()=>[48,40,32].map(y=>e(24,y,16,6,A7,K7)).join('')+e(44,46,14,5,A7,K7)+e(44,40,14,5,A7,K7)+tx(24,36,'$',9,'#8a5a00'),
+money:()=>r(3,16,58,32,'#a8dab5',K7,4)+c(32,32,9,G7)+tx(32,37,'$',13,W7)+c(12,24,2.5,G7)+c(52,40,2.5,G7),
+truck:()=>r(2,18,36,26,B7,K7,3,2.5)+p('M38 26h13l9 11v7H38z',A7,K7,2.5)+r(44,29,7,6,SKY)+c(14,48,6,K7)+c(48,48,6,K7)+c(14,48,2.5,W7)+c(48,48,2.5,W7),
+container:()=>r(2,14,60,36,'#e8711c',K7,2,2.5)+[12,22,32,42,52].map(x=>p(`M${x} 18v28`,0,'#b5520b',3)).join('')+r(20,54,24,4,Y7),
+batt:()=>r(4,18,48,28,W7,K7,4)+r(52,26,8,12,K7,0,2)+r(9,23,12,18,G7,0,2)+r(23,23,12,18,G7,0,2)+r(37,23,10,18,G7,0,2),
+batlow:()=>r(4,18,48,28,W7,K7,4)+r(52,26,8,12,K7,0,2)+r(9,23,8,18,R7,0,2),
+bolt:()=>p('M36 4L12 36h16l-6 24 26-34H32z',A7,K7,2.5),
+dumb:()=>p('M14 32h36',0,K7,6)+r(5,18,9,28,K7,0,3)+r(50,18,9,28,K7,0,3)+r(14,22,6,20,Y7,0,2)+r(44,22,6,20,Y7,0,2),
+heart:()=>p('M32 56C9 41 3 28 9 18c6-9 16-7 23 2 7-9 17-11 23-2 6 10 0 23-23 38z',R7),
+apple:()=>p('M32 18c-10-6-24-2-24 14 0 14 10 26 18 26 3 0 4-2 6-2s3 2 6 2c8 0 18-12 18-26 0-16-14-20-24-14z',R7)+p('M32 18c0-6 2-10 6-12',0,BR,3)+p('M34 12c6-6 14-4 14-4s-2 8-10 8',G7),
+hour:()=>p('M15 6h34M15 58h34',0,K7,4)+p('M19 8c0 14 13 18 13 24S19 42 19 56h26c0-14-13-18-13-24S45 22 45 8z','#fdf1d0',K7,2.5)+p('M24 53h16l-8-10z',A7)+p('M25 16h14l-7 8z',A7),
+bin:()=>r(15,18,34,40,Y7,K7,4)+p('M9 16h46M26 10h12',0,K7,4)+p('M25 26v24M39 26v24M32 26v24',0,W7,3),
+cycle:()=>p('M50 24A20 20 0 0 0 14 22',0,G7,5)+p('M12 10v13h13',0,G7,5)+p('M14 40a20 20 0 0 0 36 2',0,B7,5)+p('M52 54V41H39',0,B7,5),
+trophy:()=>p('M18 7h28v15a14 14 0 0 1-28 0z',A7,K7)+p('M18 13H8c0 11 6 15 12 15M46 13h10c0 11-6 15-12 15',0,K7)+r(28,35,8,10,A7)+r(18,45,28,12,BR,0,2)+star(32,19,7,W7),
+medal:()=>p('M20 4l10 22M44 4L34 26',0,B7,7)+c(32,40,17,A7,K7)+star(32,40,9,W7),
+mount:()=>p('M2 58L24 20l10 16 8-10 20 32z',Y7)+p('M24 20l-7 12 7-3 6 3z',W7)+p('M42 26V6',0,K7,3)+p('M42 6l13 5-13 5z',R7),
+thumb:()=>r(6,28,11,28,B7,0,2)+p('M21 30l10-21c5 0 7 4 6 9l-2 8h16c4 0 7 4 5 8l-5 17c-1 4-4 5-7 5H21z',SK,K7,2.5),
+thumbd:()=>`<g transform="rotate(180 32 32)">`+IC7.thumb()+'</g>',
+power:()=>p('M21 17a21 21 0 1 0 22 0',0,G7,6)+p('M32 6v24',0,G7,6),
+powoff:()=>p('M21 17a21 21 0 1 0 22 0',0,R7,6)+p('M32 6v24',0,R7,6),
+phone:()=>r(18,3,28,58,K7,0,6)+r(22,9,20,42,SKY,0,2)+c(32,55,2.5,W7)+p('M27 22c4 6 6 8 10 10',0,B7,3),
+cup:()=>p('M11 25h32v14a14 14 0 0 1-14 14h-4A14 14 0 0 1 11 39z',W7,K7)+p('M43 29h4a6 6 0 0 1 0 12h-4',0,K7)+p('M21 19c-3-4 3-6 0-10M31 19c-3-4 3-6 0-10',0,Y7,2.5)+p('M6 58h42',0,K7),
+star:()=>star(32,33,27,A7),
+book:()=>p('M32 14C24 8 14 8 5 10v42c9-2 19-2 27 4 8-6 18-6 27-4V10c-9-2-19-2-27 4z',W7,K7)+p('M32 14v42M11 20h14M11 28h14M39 20h14M39 28h14',0,Y7,2.5),
+wrench:()=>p('M45 5a14 14 0 0 0-13 18L7 48a5 5 0 0 0 8 8l25-25a14 14 0 0 0 18-13l-8 2-6-6 2-8z',Y7,K7,2.5),
+loop:()=>p('M52 32a20 20 0 1 1-6-14',0,B7,5)+p('M49 5v13H36',0,B7,5)+c(32,32,7,A7),
+deleg:()=>fig(12,62,0.5,{sh:B7,long:1})+fig(52,62,0.5,{sh:G7})+p('M18 22h26',0,K7,3.5)+p('M38 16l7 6-7 6',0,K7,3.5)+r(24,4,14,12,'#d7a86e',K7,2,2),
+storm:()=>p('M17 40a10 10 0 0 1 2-20 14 14 0 0 1 27 2 9 9 0 0 1 0 18z',Y7)+p('M35 36l-8 12h9l-6 12',0,A7,4.5),
+sun:()=>c(32,32,13,A7)+[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4,x1=32+19*Math.cos(a),y1=32+19*Math.sin(a),x2=32+27*Math.cos(a),y2=32+27*Math.sin(a);return p(`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`,0,A7,4)}).join(''),
+bed:()=>r(4,34,56,14,B7,0,3)+r(6,24,16,11,W7,K7,4,2.5)+p('M4 18v38M60 36v20',0,BR,4)+r(22,28,36,8,'#90b4f7',0,3),
+door:()=>r(16,5,32,54,BR,K7,3,2.5)+r(21,11,22,18,'#a1887f',0,2)+c(41,35,2.5,A7)+p('M6 59h52',0,K7),
+plane:()=>p('M60 8L5 28l19 7 4 19 8-12 14 8z',B7)+p('M24 35L60 8',0,W7,2.5),
+food:()=>p('M5 30h54a27 22 0 0 1-54 0z',W7,K7)+p('M14 30c4-6 8 0 12-6s8 2 12-4 8 4 12 2',0,A7,3)+p('M40 6l14 20M47 4l12 20',0,BR,3),
+speed:()=>p('M7 46a25 25 0 1 1 50 0',0,K7,4)+p('M14 46a18 18 0 0 1 5-13',0,G7,6)+p('M50 46a18 18 0 0 0-5-13',0,R7,6)+p('M32 46l13-17',0,K7,4)+c(32,46,4,K7),
+house:()=>p('M6 31L32 8l26 23',0,R7,5)+r(13,29,38,28,W7,K7,2,2.5)+r(28,41,9,16,BR)+r(17,35,8,8,SKY)+r(40,35,8,8,SKY),
+laptop:()=>r(12,12,40,28,K7,0,3)+r(16,16,32,20,SKY)+p('M4 46h56l-4 7H8z',Y7)+p('M22 30l6-6 5 4 8-8',0,B7,2.5),
+xmark:()=>c(32,32,25,R7)+p('M22 22l20 20M42 22L22 42',0,W7,6),
+check:()=>c(32,32,25,G7)+p('M20 33l8 8 16-16',0,W7,6),
+machine:()=>p('M13 27l-5-15h20l-5 15z',Y7,K7,2.5)+r(4,27,44,22,B7,K7,3,2.5)+r(30,31,12,9,SKY)+c(12,38,3,A7)+p('M48 36h12M8 49v8M44 49v8',0,K7,4)+r(54,32,8,8,'#d7a86e',0,1),
+factory:()=>p('M3 58V30l14 9v-9l14 9v-9l14 9V12h9v46z',Y7,K7,2.5)+r(9,45,7,7,A7)+r(22,45,7,7,A7)+r(35,45,7,7,A7)+p('M46 9c2-4 6-4 8-8',0,Y7,3),
+smile:()=>c(32,32,25,A7)+c(23,26,3,K7)+c(41,26,3,K7)+p('M20 38q12 12 24 0',0,K7,3.5),
+siren:()=>p('M16 46V30a16 16 0 0 1 32 0v16z',R7,K7,2.5)+r(10,46,44,9,Y7,K7,2,2.5)+p('M8 14l5 5M56 14l-5 5M32 2v7',0,R7,3.5)+p('M26 30a6 6 0 0 1 6-6',0,W7,3),
+board:()=>r(6,6,52,36,W7,K7,3)+p('M14 32l10-10 8 6 14-14',0,B7,3.5)+p('M32 42v14M22 58l10-6 10 6',0,K7,3.5),
+steps:()=>p('M4 56h16V42h16V28h16V14h8',0,K7,4)+c(12,46,6,B7)+tx(12,50,'1',10,W7)+c(28,32,6,G7)+tx(28,36,'2',10,W7)+c(44,18,6,A7)+tx(44,22,'3',10,W7),
+calc:()=>r(12,4,40,56,K7,0,6)+r(17,9,30,13,'#c8e6c9',0,2)+[0,1,2].map(i=>[0,1,2].map(j=>r(17+j*11,27+i*10,8,7,j==2&&i==2?A7:W7,0,2)).join('')).join(''),
+sort:()=>r(6,40,14,16,B7,0,2)+r(25,28,14,28,G7,0,2)+r(44,14,14,42,A7,0,2)+p('M8 10h20',0,Y7,4),
+bag:()=>p('M10 22h44l-4 36H14z',A7,K7)+p('M22 28v-8a10 10 0 0 1 20 0v8',0,K7,3.5),
+num:()=>tx(32,42,'123',26,B7,800)+p('M6 50h52',0,Y7,3),
+approx:()=>tx(32,48,'≈',52,B7,800),
+plant:()=>p('M32 58V30',0,G7,4)+p('M32 34C20 34 12 26 12 16c12 0 20 8 20 18zM32 28c0-10 8-18 20-18 0 10-8 18-20 18z',G7)+r(20,50,24,10,BR,0,3),
+shirt:()=>p('M22 6l-16 10 7 12 6-4v34h26V24l6 4 7-12L42 6c-2 5-6 7-10 7s-8-2-10-7z',B7,K7,2.5),
+chair:()=>r(16,6,8,30,BR,0,2)+r(16,32,32,8,BR,0,2)+p('M18 40v18M46 40v18',0,BR,5),
+broom:()=>p('M44 4L28 36',0,BR,5)+p('M20 32l14 7-4 20c-8-2-18-8-22-14z',A7,K7,2.5),
+};
+const BADGE={up:()=>p('M0 6V-6M-6 0l6-6 6 6',0,W7,3.5),down:()=>p('M0 -6V6M-6 0l6 6 6-6',0,W7,3.5),ok:()=>p('M-6 0l4 4 8-8',0,W7,3.5),no:()=>p('M-5 -5l10 10M5 -5l-10 10',0,W7,3.5),
+ plus:()=>p('M0 -6v12M-6 0h12',0,W7,3.5),next:()=>p('M-6 0h11M1 -5l5 5-5 5',0,W7,3),back:()=>p('M6 3a6 6 0 0 0-6-8h-5M-2 -9l-4 4 4 4',0,W7,3),
+ q:()=>tx(0,5,'?',15,W7,800),excl:()=>tx(0,5,'!',15,W7,800),pct:()=>tx(0,5,'%',13,W7,800),star:()=>star(0,0,7,W7),heart:()=>p('M0 6C-7 1-7-5-3-6c2-1 3 0 3 2 0-2 1-3 3-2 4 1 4 7-3 12z',W7),
+ clock:()=>c(0,0,6,0,W7,2)+p('M0 -3v3l2 2',0,W7,2),bolt:()=>p('M2 -7l-6 8h4l-2 6 6-8h-4z',W7),play:()=>p('M-3 -6v12l9-6z',W7),pen:()=>p('M-5 5l2-6 7-7 4 4-7 7z',W7),hour:()=>p('M-4 -6h8l-8 12h8z',0,W7,2),
+ cycle:()=>p('M5 -2a5 5 0 1 0 0 4',0,W7,2.5),mag:()=>c(-1,-1,4,0,W7,2)+p('M2 2l4 4',0,W7,2.5),box:()=>r(-5,-4,10,9,W7,0,1),tag:()=>p('M-6 0l6-6h5v5l-6 6z',W7),bub:()=>r(-6,-5,12,8,W7,0,2),bulb:()=>c(0,-1,5,W7)};
+const BCOL={up:G7,down:R7,ok:G7,no:R7,excl:R7,q:B7,clock:B7,next:B7,back:B7,hour:A7,heart:R7};
+function ico7(name,sz,badge){const f=IC7[name];if(!f)return '';let s=f();
+  if(badge&&BADGE[badge])s+=`<g transform="translate(51 51)">${c(0,0,12,BCOL[badge]||'#7c4dff',W7,2.5)}${BADGE[badge]()}</g>`;
+  return `<svg class="ico7" viewBox="-2 -2 68 68" width="${sz||64}" height="${sz||64}" aria-hidden="true">${s}</svg>`}
+
+/* ---- hình cho từng từ: [hình, dấu nhỏ] ---- */
+const WMAP7={schedule:'cal',deadline:'cal clock',task:'clip',priority:'list1',efficient:'gear bolt',colleague:'two',responsible:'person star',improve:'up',
+issue:'q',solution:'bulb ok',reason:'bub1 q',suggest:'bulb',decide:'fork',avoid:'stop',cause:'mag q',result:'target ok',
+agenda:'doc clock',discuss:'bub',opinion:'bub1',agree:'thumb',explain:'board',confirm:'mail ok',summary:'doc',['follow up']:'phone clock',
+standard:'clip star',inspect:'mag',defect:'crack',measure:'ruler',accurate:'target',customer:'bag',complaint:'bub1 excl',reliable:'shield',
+hazard:'warn',protect:'shield',equipment:'machine',injury:'aid',prevent:'warn no',emergency:'siren',procedure:'steps',careful:'hat excl',
+plan:'board',estimate:'calc',delay:'clock down',available:'cal ok',arrange:'sort',urgent:'clock excl',postpone:'cal next',['on time']:'clock ok',
+experience:'book star',skill:'wrench star',confident:'smile',motivate:'two bolt',support:'two heart',feedback:'bub cycle',achieve:'trophy',patient:'hour',
+order:'box',price:'tag',discount:'tag pct',negotiate:'shake bub',contract:'contract',quantity:'boxes',offer:'tag plus',payment:'money',
+stress:'storm',relax:'cup',healthy:'apple',balance:'scale',exercise:'dumb',tired:'batlow',habit:'loop',energy:'bolt',
+increase:'bars up',reduce:'down',waste:'bin',cost:'coins',benefit:'coins up',effective:'gear ok',replace:'cycle',upgrade:'gear up',
+analyse:'bars q',trend:'up',compare:'scale',figure:'num',significant:'up excl',average:'avg',decline:'down',approximately:'approx',
+responsibility:'person star',delegate:'deleg',encourage:'thumb heart',challenge:'mount excl',goal:'mount',decision:'fork ok',trust:'shake heart',communicate:'bub',
+['turn on']:'power',['turn off']:'powoff',['switch on']:'power',['shut down']:'powoff',['start up']:'machine play',['set up']:'wrench plus',['break down']:'machine no',
+['carry out']:'clip ok',['look into']:'mag',['find out']:'mag ok',['figure out']:'bulb',['deal with']:'wrench',['sort out']:'wrench ok',['fill in']:'doc pen',['hand in']:'doc next',
+['send out']:'mail next',['go over']:'doc q',['point out']:'board',['put off']:'cal next',['call off']:'cal no',['bring up']:'bub1 up',['come up with']:'bulb plus',['run out of']:'box no',
+['take over']:'deleg',['hand over']:'deleg',['keep up with']:'speed up',['catch up']:'speed up',['speed up']:'speed up',['slow down']:'speed down',['back up']:'laptop up',['put on']:'hat',
+['cut down on']:'down',['work out']:'dumb',['get back to']:'phone back',['run into']:'warn',['fall behind']:'clock down',['lay off']:'person no',['check out']:'bed next',['get up']:'sun',
+['wake up']:'clock',['look for']:'mag',['look after']:'house heart',['look forward to']:'cal star',['get along with']:'two heart',['hang out']:'two star',['eat out']:'food',['drop by']:'door',
+['calm down']:'cup',['give up']:'xmark',['go on']:'steps',['come back']:'door back',['grow up']:'plant',['try on']:'shirt',['cheer up']:'smile',['turn down']:'thumbd',['show up']:'person ok',
+['hold on']:'phone hour',['sit down']:'chair',['take care of']:'heart',['put up with']:'hour',['get over']:'smile up',['pass on']:'bub1 next',['check in']:'plane ok',['go out']:'door next',
+['come in']:'door',['clean up']:'broom',['throw away']:'bin',['end up']:'target',['pick up']:'phone up',['take off']:'plane',
+machine:'machine',factory:'factory',truck:'truck',container:'container',report:'doc',meeting:'bub',safety:'hat',quality:'medal',worker:'person',manager:'person star',
+helmet:'hat',gloves:'hat',box:'box',check:'clip',phone:'phone',email:'mail',plastic:'boxes',delivery:'truck',shift:'clock',time:'clock',money:'money',team:'team'};
+function wPic7(w,sz){const k=String(w||'').toLowerCase().trim();const m=WMAP7[k];if(!m)return '';const [n,b]=m.split(' ');return ico7(n,sz||64,b)}
+/* ---- sơ đồ tiểu từ của cụm động từ ---- */
+const PRT7={up:['↑','lên / làm hết, làm xong'],down:['↓','xuống / giảm, dừng'],out:['→□','ra ngoài / đến cùng, tìm ra'],in:['□←','vào trong / điền vào, nộp vào'],on:['●','bật, tiếp tục, bám vào'],off:['✕','tắt, rời ra, hủy'],
+ over:['⌒','qua, sang tay người khác, xem lại'],back:['↩','quay lại, trả lại'],away:['→→','đi xa, bỏ đi'],into:['→□','vào bên trong, tìm hiểu kỹ'],with:['＋','cùng với'],after:['♥','chăm sóc, trông'],for:['?','để tìm, vì'],by:['·→','ghé qua'],to:['→','tới']};
+function pvDiag7(w){const ws=String(w).toLowerCase().split(/\s+/);if(ws.length<2)return '';const parts=ws.slice(1).filter(x=>PRT7[x]);if(!parts.length)return '';
+  return '<div class="pv7"><span class="pvv">'+esc(ws[0])+'</span>'+parts.map(x=>`<span class="pvp"><b>${esc(x)}</b><i>${PRT7[x][0]}</i><small>${esc(PRT7[x][1])}</small></span>`).join('')+'</div>'}
+/* ---- tranh tình huống 320×170 ---- */
+const BG7={
+factory:()=>r(0,0,320,170,'#eef3fb')+r(0,128,320,42,'#cfd8dc')+p('M0 128h320',0,'#b0bec5',2)+r(10,20,90,8,'#cfd8dc')+r(218,62,92,52,'#90a4ae',0,6)+r(228,72,30,18,SKY,0,2)+c(280,82,7,A7)+p('M218 114v14M306 114v14',0,'#607d8b',5)+p('M230 62l-6-26h36l-6 26z','#b0bec5')+r(118,30,84,10,'#ffe082',0,3)+p('M126 35h68',0,'#f9a825',2)+'<path d="M0 150h320" stroke="#ffd54f" stroke-width="5" stroke-dasharray="18 12"/>',
+office:()=>r(0,0,320,170,'#f3f0ea')+r(0,130,320,40,'#d7ccc8')+r(118,16,84,56,SKY,'#a1887f',3,4)+p('M160 16v56M118 44h84',0,'#a1887f',3)+r(98,108,124,10,BR,0,3)+r(108,118,8,20,BR)+r(204,118,8,20,BR)+r(132,90,26,18,K7,0,2)+r(135,93,20,12,SKY)+c(30,40,12,'#a5d6a7')+r(26,52,8,26,BR),
+meet:()=>r(0,0,320,170,'#eef1f7')+r(0,132,320,38,'#c5cae9')+r(108,14,104,62,W7,K7,4,2.5)+p('M120 64l18-18 16 10 26-26',0,B7,4)+r(150,76,20,6,Y7)+e(160,124,120,14,BR)+r(90,126,10,24,BR)+r(220,126,10,24,BR),
+canteen:()=>r(0,0,320,170,'#fff8e1')+r(0,132,320,38,'#ffe0b2')+r(10,40,300,46,'#ffcc80',0,6)+[40,100,160,220,280].map(x=>c(x,63,13,W7,'#e0a060',2)).join('')+r(80,116,160,10,BR,0,3)+r(90,126,8,20,BR)+r(222,126,8,20,BR)+e(130,112,16,5,W7,Y7)+e(190,112,16,5,W7,Y7),
+store:()=>r(0,0,320,170,'#f1f3f4')+r(0,132,320,38,'#cfd8dc')+[0,1,2].map(i=>p(`M8 ${40+i*30}h120`,0,'#78909c',4)).join('')+[[14,16],[44,16],[80,16],[20,46],[60,46],[96,46],[12,76],[52,76]].map(([x,y])=>r(x,y,26,22,'#d7a86e',BR,2,1.5)).join('')+r(196,60,118,64,'#e8711c',K7,2,2)+[212,232,252,272,292].map(x=>p(`M${x} 66v52`,0,'#b5520b',3)).join(''),
+phone:()=>r(0,0,158,170,'#eef3fb')+r(162,0,158,170,'#f3f0ea')+p('M160 0v170',0,Y7,3)+r(0,140,158,30,'#cfd8dc')+r(162,140,158,30,'#d7ccc8'),
+street:()=>r(0,0,320,170,'#e3f2fd')+r(0,120,320,50,'#b0bec5')+'<path d="M0 145h320" stroke="#fff" stroke-width="4" stroke-dasharray="20 14"/>'+r(196,30,110,90,'#cfd8dc','#90a4ae',3,2)+[0,1].map(i=>[0,1,2].map(j=>r(208+j*32,44+i*30,20,18,SKY)).join('')).join('')+p('M160 120V40',0,K7,4)+p('M160 46h34l8 7-8 7h-34z',G7)+p('M160 66h-30l-8 7 8 7h30z',B7),
+hotel:()=>r(0,0,320,170,'#f3e5f5')+r(0,132,320,38,'#d1c4e9')+r(96,92,128,40,BR,0,4)+r(96,86,128,10,'#a1887f',0,3)+tx(160,40,'HOTEL',22,'#7e57c2',800)+c(204,80,6,A7)+r(120,60,20,26,W7,0,2),
+rest:()=>r(0,0,320,170,'#263238')+[30,70,250,290].map((x,i)=>c(x,20+i%2*14,2,'#fff59d')).join('')+r(100,18,120,60,'#37474f','#546e7a',4,3)+c(180,42,10,'#fff59d')+r(0,132,320,38,'#4e342e')+e(160,122,100,14,'#eceff1')+r(154,96,4,16,W7)+p('M156 92q-3-4 0-7 3 3 0 7z',A7)+e(120,118,14,4,W7,Y7)+e(200,118,14,4,W7,Y7),
+home:()=>r(0,0,320,170,'#fff3e0')+r(0,132,320,38,'#d7ccc8')+r(130,24,60,44,'#c8e6c9',BR,3,4)+p('M140 58l12-14 10 10 8-6 12 10',0,G7,3)+r(84,100,152,30,'#ef9a9a',0,8)+r(84,84,152,22,'#e57373',0,8)+r(266,40,6,92,K7)+p('M254 40h30l-6-18h-18z',A7)
+};
+const SCN7={'a1-colleague':['factory','shake'],'a1-canteen':['canteen','food'],'a1-time':['factory','clock'],'a1-way':['street','fork'],'a2-supplier':['phone','truck'],'a2-shift':['factory','clip'],
+'a2-meeting':['office','cal'],'a2-delay':['phone','truck clock'],'b1-complaint':['office','crack'],'b1-idea':['meet','bulb'],'b1-interview':['office','doc'],'b1-price':['meet','tag'],
+'p-handover':['factory','clip'],'p-breakdown':['factory','wrench'],'p-complaint':['meet','crack'],'p-material':['store','box no'],'p-safety':['factory','warn',1],'p-planning':['office','cal excl'],
+'p-training':['factory','hat',1],'p-visit':['factory','factory',1],'p-kpi':['meet','bars'],'p-shipping':['store','container'],'s-smalltalk':['office','cup'],'s-dinner':['rest','food'],
+'s-hotel':['hotel','bed'],'s-sick':['phone','aid'],'s-phone':['phone','cal'],'s-family':['home','heart'],'pv-breakdown':['factory','machine no'],'pv-handover':['factory','clip'],
+'pv-planning':['meet','cal'],'pv-weekend':['home','sun'],'pv-phone':['phone','cal next'],'pv-hotel':['hotel','bed']};
+const SHIRT7=['#26a69a','#5c6bc0','#ef6c00','#8d6e63','#43a047','#d81b60'];
+function scn7(D,turn){if(!D)return '';const sp=SCN7[D.id]||[/căng tin|ăn/i.test(D.ctx)?'canteen':/điện thoại|gọi/i.test(D.t)?'phone':/họp/i.test(D.t)?'meet':'office','bub'];
+  const bg=BG7[sp[0]]||BG7.office,hat=!!sp[2],ph=sp[0]==='phone';let hsh=0;for(const ch of D.id)hsh+=ch.charCodeAt(0);
+  const me={sh:'#7e57c2',long:1,hat,vest:hat},ot={sh:SHIRT7[hsh%SHIRT7.length],hr:['#3e2723','#795548','#212121','#a1887f'][hsh%4],hat,vest:hat,f:-1};
+  const mx=ph?78:72,ox=ph?242:248,fy=150;
+  let s=bg()+fig(mx,fy,1.55,me)+fig(ox,fy,1.55,Object.assign(ot,{f:-1}));
+  if(ph)s+=r(mx+14,fy-104,9,16,K7,0,2)+r(ox-23,fy-104,9,16,K7,0,2);
+  const pr=sp[1].split(' ');s+=`<g transform="translate(132 ${ph?58:44}) scale(0.875)">${r(-6,-6,76,76,'rgba(255,255,255,.9)',Y7,14,2)}<svg x="0" y="0" width="64" height="64" viewBox="-2 -2 68 68">${IC7[pr[0]]?IC7[pr[0]]():''}${pr[1]&&BADGE[pr[1]]?`<g transform="translate(51 51)">${c(0,0,12,BCOL[pr[1]]||'#7c4dff',W7,2.5)}${BADGE[pr[1]]()}</g>`:''}</svg></g>`;
+  const bub=(x,y,t,on,col)=>`<g class="sb7${on?' on':''}">${p(`M${x-26} ${y-34}h52a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8h-20l-6 8-6-8h-20a8 8 0 0 1-8-8v-12a8 8 0 0 1 8-8z`,W7,col,2.5)}${tx(x,y-15,t,12,col)}</g>`;
+  if(turn!==undefined){const dn=turn==='done';s+=bub(ox,38,dn?'Bye!':'…',dn,ot.sh)+bub(mx,38,dn?'Bye!':'Chị nói',true,'#7e57c2')}
+  s+=`<g>${r(mx-24,154,48,14,'rgba(0,0,0,.55)',0,7)}${tx(mx,165,'Chị',10,W7)}${r(ox-44,154,88,14,'rgba(0,0,0,.55)',0,7)}${tx(ox,165,esc(String(D.who||'').split(',')[0].slice(0,16)),10,W7)}</g>`;
+  return `<svg class="scn7" viewBox="0 0 320 170" role="img" aria-label="${esc(D.t)}">${s}</svg>`}
+
+/* ---- phân tích cách đọc từng bước ---- */
+const MULTI7=['eɪ','aɪ','ɔɪ','əʊ','aʊ','ɪə','eə','ʊə','iː','uː','ɑː','ɔː','ɜː','tʃ','dʒ'];
+const VS7=new Set(['eɪ','aɪ','ɔɪ','əʊ','aʊ','ɪə','eə','ʊə','iː','uː','ɑː','ɔː','ɜː','ɪ','e','æ','ʌ','ɒ','ʊ','ə','i','u','a','o','ɑ','ɔ','ɜ','ɐ']);
+const ONS7=new Set(['pl','pr','bl','br','tr','dr','kl','kr','ɡl','ɡr','fl','fr','θr','ʃr','sp','st','sk','sm','sn','sl','sw','tw','kw','dw','pj','bj','tj','dj','kj','fj','vj','mj','nj','hj','lj','spr','str','skr','spl','skw','stj']);
+const isV7=s=>VS7.has(s);
+function tok7(ip){ip=String(ip).replace(/[\/\[\]↗↘()]/g,'').replace(/g/g,'ɡ').replace(/‿/g,' ').replace(/ʳ/g,'');const out=[];let i=0,st=0;
+  while(i<ip.length){const ch=ip[i];if(ch==='ˈ'){st=1;i++;continue}if(ch==='ˌ'){st=st||2;i++;continue}
+    if(/\s/.test(ch)){if(out.length&&out[out.length-1].s!==' ')out.push({s:' '});i++;st=0;continue}
+    if(ch==='ː'){if(out.length&&out[out.length-1].s!==' ')out[out.length-1].s+='ː';i++;continue}
+    if(/[.,'’\-]/.test(ch)){i++;continue}
+    const m=MULTI7.find(x=>ip.startsWith(x,i)),s=m||ch;out.push({s,st});st=0;i+=s.length}
+  return out}
+function syl7(ip){const T=tok7(ip),words=[[]];T.forEach(t=>{if(t.s===' ')words.push([]);else words[words.length-1].push(t)});const res=[];
+  words.filter(w=>w.length).forEach((w,wi)=>{const vi=w.map((t,i)=>isV7(t.s)?i:-1).filter(i=>i>=0);const cut=[0];
+    for(let n=1;n<vi.length;n++){const a=vi[n-1],b=vi[n];let at=-1;for(let j=a+1;j<=b;j++)if(w[j].st){at=j;break}
+      if(at<0){const cons=w.slice(a+1,b).map(t=>t.s),k=cons.length;if(k<=1)at=b-k;else if(ONS7.has(cons.slice(-2).join('')))at=b-2;else at=b-1}
+      if(at>cut[cut.length-1])cut.push(at)}
+    if(vi.length&&w.length-vi[vi.length-1]>=3){const L=w[w.length-1].s,P=w[w.length-2].s;if((L==='l'||L==='n'||L==='m')&&!isV7(P)&&P!=='l'&&P!=='r'&&P!=='n')cut.push(w.length-2)}
+    if(!vi.length){const L=w[w.length-1];if(L&&(L.s==='l'||L.s==='n')){}}
+    cut.push(w.length);for(let n=0;n<cut.length-1;n++){const sl=w.slice(cut[n],cut[n+1]);if(!sl.length)continue;res.push({w:wi,snd:sl.map(t=>t.s),st:sl.some(t=>t.st===1)?1:sl.some(t=>t.st===2)?2:0})}});
+  return res}
+const HARD7=new Set(['θ','ð','ʃ','ʒ','tʃ','dʒ','r','z','v','æ','ɜː','ʊ','iː','ɪ','əʊ','eɪ','l','ŋ','w','s']);
+const AFX7={responsible:[['respons','đáp lại'],['-ible','có thể, có trách nhiệm']],efficient:[['effic','làm ra'],['-ient','tính từ']],solution:[['solu (solve)','giải'],['-tion','việc, cái (danh từ)']],
+ decision:[['deci (decide)','quyết'],['-sion','việc (danh từ)']],inspect:[['in-','vào trong'],['spect','nhìn']],prevent:[['pre-','trước'],['vent','đến']],postpone:[['post-','sau'],['pone','đặt']],
+ delegate:[['de-','ra, đi'],['legate','người được cử']],communicate:[['com-','cùng nhau'],['mun','chia sẻ'],['-ate','động từ']],encourage:[['en-','làm cho'],['courage','can đảm']],replace:[['re-','lại'],['place','đặt']],
+ upgrade:[['up','lên'],['grade','cấp bậc']],reduce:[['re-','lùi lại'],['duce','dẫn']],increase:[['in-','vào, thêm'],['crease','lớn lên']],compare:[['com-','cùng'],['pare','ngang bằng']],confirm:[['con-','hoàn toàn'],['firm','chắc chắn']],
+ feedback:[['feed','đưa vào'],['back','trở lại']],deadline:[['dead','chết'],['line','vạch']],colleague:[['col-','cùng'],['league','nhóm']],equipment:[['equip','trang bị'],['-ment','danh từ']],emergency:[['emerg (emerge)','bất ngờ nổi lên'],['-ency','tình trạng']],
+ procedure:[['proced (proceed)','tiến hành'],['-ure','danh từ']],careful:[['care','cẩn thận'],['-ful','đầy, có nhiều']],available:[['avail','dùng được'],['-able','có thể']],confident:[['con-','hoàn toàn'],['fid','tin'],['-ent','tính từ']],
+ payment:[['pay','trả tiền'],['-ment','khoản (danh từ)']],healthy:[['health','sức khỏe'],['-y','có, tính từ']],effective:[['effect','tác dụng'],['-ive','tính từ']],approximately:[['approximate','gần đúng'],['-ly','một cách (trạng từ)']],
+ responsibility:[['responsib (responsible)','có trách nhiệm'],['-ility','danh từ']],summary:[['summ (sum)','tổng'],['-ary','danh từ']],discount:[['dis-','bớt đi'],['count','đếm, tính']],customer:[['custom','thói quen mua'],['-er','người']],
+ reliable:[['reli (rely)','dựa vào'],['-able','có thể']],defect:[['de-','lệch, hỏng'],['fect','làm ra']],improve:[['im-','vào, làm cho'],['prove','tốt hơn']],complaint:[['complain','phàn nàn'],['-t','danh từ']],
+ experience:[['ex-','ra ngoài'],['peri','thử'],['-ence','danh từ']],negotiate:[['neg-','không'],['oti','nhàn rỗi'],['-ate','động từ']],significant:[['sign','dấu hiệu'],['-ificant','tính từ']],
+ quantity:[['quant','bao nhiêu'],['-ity','danh từ']],achieve:[['a-','tới'],['chieve','đầu, đích']],estimate:[['estim','định giá'],['-ate','động từ']],analyse:[['ana-','tách ra'],['lyse','tháo rời']],
+ interview:[['inter-','giữa, qua lại'],['view','nhìn']],overtime:[['over','quá'],['time','giờ']],unsafe:[['un-','không'],['safe','an toàn']],unhappy:[['un-','không'],['happy','vui']]};
+const SUF7=[['tion','việc, sự (danh từ)'],['sion','việc, sự (danh từ)'],['ment','sự, khoản (danh từ)'],['ness','sự, tính (danh từ)'],['ful','đầy, có nhiều'],['less','không có'],['able','có thể'],['ible','có thể'],['ity','tính chất (danh từ)'],['ive','tính từ'],['ly','một cách (trạng từ)']];
+function afx7(w){w=String(w).toLowerCase();if(AFX7[w])return AFX7[w];if(/\s/.test(w))return null;for(const [s,m] of SUF7)if(w.endsWith(s)&&w.length-s.length>=3)return [[w.slice(0,-s.length),'gốc từ'],['-'+s,m]];return null}
+function sndTip7(s){const x=SYMS.find(y=>y.sym===s);return x?x.s:null}
+function mouth7(s,sz){try{return KHC[s]?khSVG(s,sz):KHV[s]?khVSVG(s,sz):''}catch(e){return ''}}
+function bdWord7(it){const ip=it.p.replace(/[↗↘]/g,'').trim(),SY=syl7(ip);if(!SY.length)return '';
+  const all=SY.flatMap(x=>x.snd),n=SY.length,nw=new Set(SY.map(x=>x.w)).size,stI=SY.findIndex(x=>x.st===1);
+  let h='<div class="bd7h">🧩 Phân tích từng bước</div>';
+  h+=`<div class="bd7s"><b>Bước 1. Âm tiết và trọng âm</b><div class="sy7r">${SY.map((x,i)=>(i&&x.w!==SY[i-1].w?'<span class="sy7g"></span>':'')+`<span class="sy7 ${x.st===1||n===1?'on':x.st===2?'mid':''}"><i></i><b>${esc(x.snd.join(''))}</b></span>`).join('')}</div>
+   <div class="muted">${nw>1?`Cụm ${nw} từ, đọc liền một hơi. `:''}${n===1?'Có 1 âm tiết: đọc gọn một hơi, rõ âm cuối.':`Có ${n} âm tiết${stI>=0?`, nhấn âm tiết thứ ${stI+1} (chấm to): đọc to, cao và dài hơn; các âm tiết chấm nhỏ đọc nhẹ, lướt`:''}.`}${it.st?` Đọc gần đúng: <b>${esc(it.st)}</b>.`:''}</div></div>`;
+  h+=`<div class="bd7s"><b>Bước 2. Từng âm (bấm vào âm để xem khẩu hình)</b><div class="ch7r">${SY.map((x,i)=>(i&&x.w!==SY[i-1].w?'<span class="sy7g"></span>':i?'<span class="ch7d">·</span>':'')+x.snd.map(s=>`<button class="ch7 ${isV7(s)?'v':'c'}" data-a="bd7s" data-s="${esc(s)}">/${esc(s)}/</button>`).join('')).join('')}</div>
+   <div class="muted">Cam là nguyên âm, xanh là phụ âm. Có ${all.length} âm, đọc đủ từng âm, không bỏ âm nào.</div><div class="bd7d"></div></div>`;
+  const lastW=SY.filter(x=>x.w===SY[SY.length-1].w).flatMap(x=>x.snd),last=lastW[lastW.length-1],tips=[];
+  if(last&&!isV7(last))tips.push(`<div class="tp7"><span class="ch7 c bad">/${esc(last)}/</span> <b>Âm cuối:</b> bật nhẹ ra, đừng nuốt mất và đừng thêm “ơ” phía sau.</div>`);
+  SY.forEach(x=>{const cs=[];let run=[];x.snd.forEach(s=>{if(isV7(s)){if(run.length>1&&!/^[jw]$/.test(run[run.length-1]))cs.push(run.join(''));run=[]}else run.push(s)});if(run.length>1)cs.push(run.join(''));cs.forEach(cl=>{if(tips.length<4&&!tips.some(t=>t.includes('/'+cl+'/')))tips.push(`<div class="tp7"><span class="ch7 c bad">/${esc(cl)}/</span> <b>Cụm phụ âm:</b> đọc dính liền, không chèn “ơ” vào giữa.</div>`)})});
+  const hard=[...new Set(all.filter(s=>HARD7.has(s)&&(KHC[s]||KHV[s])))].slice(0,2);
+  h+=`<div class="bd7s"><b>Bước 3. Chỗ người Việt hay sai</b>${tips.join('')}${hard.map(s=>{const t=sndTip7(s);return `<div class="mo7">${mouth7(s,150)}<div><b>/${esc(s)}/</b> ${t?esc(t[1]):''}${t&&t[2]?`<div class="muted">Lỗi hay gặp: ${esc(t[2])}</div>`:''}</div></div>`}).join('')}${!tips.length&&!hard.length?'<div class="muted">Từ này không có âm khó đặc biệt. Chú ý trọng âm ở Bước 1.</div>':''}</div>`;
+  const af=afx7(it.w),pic=wPic7(it.w,88);
+  if(af||pic)h+=`<div class="bd7s"><b>Bước 4. Nhớ nghĩa bằng hình${af?' và các phần của từ':''}</b><div class="af7">${pic?`<span class="pic7b">${pic}</span>`:''}<div>${af?`<div class="afr">${af.map(([a,m])=>`<span><b>${esc(a)}</b><small>${esc(m)}</small></span>`).join('<i>+</i>')}</div>`:''}<div>= <b>${esc(it.vn)}</b></div></div></div>${pvDiag7(it.w)}</div>`;
+  h+=`<div class="bd7s"><b>Bước ${af||pic?5:4}. Luyện từ từ</b><div class="row"><button class="ib" data-a="bd7r" data-r="0.45">🐢 Rất chậm</button><button class="ib" data-a="bd7r" data-r="0.7">Chậm vừa</button><button class="ib" data-a="bd7r" data-r="0.95">Bình thường</button></div>
+   <div class="muted">Nghe rất chậm và đọc theo từng âm tiết, rồi ghép cả từ ở tốc độ chậm vừa, cuối cùng nghe tốc độ thường và bấm <b>Nói</b> để máy chấm.</div></div>`;
+  return h}
+function bdSent7(it){const ws=String(it.w).split(/\s+/).filter(Boolean);if(ws.length<2)return '';
+  const cl=x=>x.toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g,''),ip=x=>WIPA[cl(x)]||'';
+  const endsC=x=>{const t=tok7(ip(x)).filter(o=>o.s!==' ');return t.length&&!isV7(t[t.length-1].s)},startsV=x=>{const t=tok7(ip(x)).filter(o=>o.s!==' ');return t.length&&isV7(t[0].s)};
+  let h='<div class="bd7h">🧩 Phân tích câu</div><div class="bd7s"><b>Nhấn từ nào, nối âm ở đâu</b><div class="se7">';
+  ws.forEach((x,i)=>{const f=FUNC.has(cl(x));h+=`<span class="${f?'fw':'cw'}"><i></i>${esc(x)}</span>`;if(i<ws.length-1)h+=endsC(x)&&startsV(ws[i+1])&&!/[,.;:!?]$/.test(x)?'<span class="lk7">‿</span>':' '});
+  h+='</div><div class="muted">Chấm to: từ mang nghĩa, đọc rõ và nhấn. Chấm nhỏ: từ ngắn (a, the, to, is…), đọc lướt nhẹ. Dấu ‿: âm cuối nối sang nguyên âm của từ sau, đọc liền như một từ.</div></div>'+
+  `<div class="bd7s"><b>Luyện từ từ</b><div class="row"><button class="ib" data-a="bd7r" data-r="0.45">🐢 Rất chậm</button><button class="ib" data-a="bd7r" data-r="0.7">Chậm vừa</button><button class="ib" data-a="bd7r" data-r="0.95">Bình thường</button></div><div class="muted">Đọc theo từng cụm 2 đến 3 từ, rồi cả câu.</div></div>`;
+  return h}
+function bd7(it){try{if(!it||!it.p&&it.kind!=='s')return '';return it.kind==='s'?bdSent7(it):bdWord7(it)}catch(e){return ''}}
+function bdSnd7(btn){const s=btn.dataset.s,box=btn.closest('.bd7s').querySelector('.bd7d');if(!box)return;
+  if(box.dataset.s===s&&!box.hidden){box.hidden=true;return}box.dataset.s=s;box.hidden=false;
+  btn.closest('.ch7r').querySelectorAll('.ch7').forEach(b=>b.classList.toggle('sel',b===btn));
+  const t=sndTip7(s),k=KH[s],m=mouth7(s,170),ex=t&&t[3]&&t[3][0];
+  box.innerHTML=`<div class="mo7">${m||'<div class="muted">(Chưa có hình khẩu hình cho âm này.)</div>'}<div><b style="font-size:20px">/${esc(s)}/</b> <span class="muted">${isV7(s)?'nguyên âm':'phụ âm'}</span>
+   ${t?`<div>${esc(t[1])}</div>${t[2]?`<div class="muted">Lỗi hay gặp: ${esc(t[2])}</div>`:''}`:''}
+   ${k?`<div class="kh7"><span>👄 ${esc(k[0])}</span><span>👅 ${esc(k[1])}</span><span>💨 ${esc(k[2])}</span><span>🔊 Rung cổ: ${esc(k[3])}</span></div>`:''}
+   ${ex?`<button class="ib" data-a="bd7x" data-w="${esc(ex[0])}">${IC.play}Ví dụ: ${esc(ex[0])} /${esc(ex[1])}/</button>`:''}</div></div>`}
+
+/* ---- bức tranh thành quả ---- */
+S.ach=S.ach||{fp:[],seen:[]};S.ach.fp=S.ach.fp||[];S.ach.seen=S.ach.seen||[];
+function fcOk7(F){return !!(F&&F.r&&Object.values(F.r).filter(v=>v>=8).length>=2)}
+function fcTrack7(){try{const F=S.focus;if(fcOk7(F)){const id=F.les+':'+F.d0;if(!S.ach.fp.includes(id)){S.ach.fp.push(id);save()}}}catch(e){}}
+function achM7(){const ds=Object.keys(S.days||{}).filter(k=>S.days[k]>0).map(Number).sort((a,b)=>a-b);let bs=0,run=0;ds.forEach((d,i)=>{run=i&&d===ds[i-1]+1?run+1:1;if(run>bs)bs=run});
+  const lvs=S.lv||[],lvB=lvs.reduce((m,x)=>Math.max(m,LV.indexOf(x.lv)+1),0),lp=Object.values(S.lp||{});
+  let pw=0;for(const k in S.w)if(k.startsWith('w:')&&best(k)>=T())pw++;
+  return {D:ds.length,bs,lt:lvs.length,lvB,voc:Object.keys(S.vs||{}).length,vchk:(S.vchk||[]).length,fp:S.ach.fp.length,ear:lp.filter(x=>x&&x.ear).length,dict:lp.filter(x=>x&&x.dict).length,
+   sh:Object.keys(S.shDone||{}).length,talk:Object.keys(S.talk||{}).filter(k=>S.talk[k]&&S.talk[k].n>0).length,pw}}
+const MS7=[
+ ['d1','plant','Hạt giống','Học ngày đầu tiên','D',1],['d3','plant','Mầm non','Học đủ 3 ngày','D',3],['d7','plant','Cây non','Học đủ 7 ngày','D',7],['d14','plant','Cây nhỏ','Học đủ 14 ngày','D',14],
+ ['d30','plant','Cây lớn','Học đủ 30 ngày','D',30],['d60','plant','Cây tỏa bóng','Học đủ 60 ngày','D',60],['d100','plant','Cây ra hoa','Học đủ 100 ngày','D',100],
+ ['s3','sun','Mặt trời','Học 3 ngày liền nhau','bs',3],['s7','star','Cầu vồng','Học 7 ngày liền nhau','bs',7],['s21','star','Cánh diều','Học 21 ngày liền nhau','bs',21],
+ ['lt1','house','Ngôi nhà','Làm bài Kiểm tra trình độ lần đầu','lt',1],['lvA2','house','Đèn trong nhà','Kiểm tra trình độ đạt A2','lvB',2],['lvB1','house','Tầng hai','Kiểm tra trình độ đạt B1','lvB',3],
+ ['lvB2','house','Lá cờ trên mái','Kiểm tra trình độ đạt B2','lvB',4],['lvC1','trophy','Mái vàng','Kiểm tra trình độ đạt C1','lvB',5],
+ ['fp1','heart','Bông hoa đầu tiên','Qua 1 âm của tuần (nghe đúng 8/10 trong 2 ngày)','fp',1],['fp4','heart','Luống hoa','Qua 4 âm của tuần','fp',4],['fp12','heart','Vườn hoa','Qua 12 âm của tuần','fp',12],
+ ['v10','apple','Quả đầu tiên','Học 10 từ vựng','voc',10],['v50','apple','Giỏ quả','Học 50 từ vựng','voc',50],['v100','apple','Cây sai quả','Học 100 từ vựng','voc',100],
+ ['vc1','medal','Cột mốc vốn từ','Làm bài Kiểm tra vốn từ','vchk',1],['vc3','medal','Ba cột mốc','Làm 3 lần Kiểm tra vốn từ','vchk',3],
+ ['e5','cycle','Ao nước','Luyện tai 5 ngày','ear',5],['e20','cycle','Đôi vịt','Luyện tai 20 ngày','ear',20],
+ ['c5','doc','Lối đi lát đá','Nghe chép 5 ngày','dict',5],['c20','bulb','Đèn vườn','Nghe chép 20 ngày','dict',20],
+ ['h1','bub','Chú chim đầu tiên','Hoàn thành 1 bài shadowing','sh',1],['h5','bub','Đàn chim','Hoàn thành 5 bài shadowing','sh',5],
+ ['t1','two','Con bướm','Hoàn thành 1 hội thoại','talk',1],['t5','two','Đàn bướm','Hoàn thành 5 hội thoại','talk',5],
+ ['w20','check','Hàng rào','Nói đạt 20 từ','pw',20],['w100','check','Cổng vườn','Nói đạt 100 từ','pw',100]];
+function achDone7(m){return MS7.filter(x=>m[x[4]]>=x[5]).map(x=>x[0])}
+function achNext7(m){let b=null,br=-1;MS7.forEach(x=>{const v=m[x[4]];if(v>=x[5])return;const rt=v/x[5];if(rt>br){br=rt;b=x}});return b}
+function achSVG7(m,big){const H=200;let s=`<defs><linearGradient id="sky7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd3ff"/><stop offset="1" stop-color="#e6f5ff"/></linearGradient></defs>`+r(0,0,320,H,'url(#sky7)');
+  if(m.bs>=7)s+=[['#ef5350',92],['#ffa726',84],['#ffee58',76],['#66bb6a',68],['#42a5f5',60]].map(([f,R])=>p(`M${70-R} 150a${R} ${R} 0 0 1 ${2*R} 0`,0,f,7)).join('');
+  if(m.bs>=3)s+=c(282,34,17,'#ffca28')+[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;return p(`M${(282+22*Math.cos(a)).toFixed(1)} ${(34+22*Math.sin(a)).toFixed(1)}L${(282+29*Math.cos(a)).toFixed(1)} ${(34+29*Math.sin(a)).toFixed(1)}`,0,'#ffca28',3)}).join('')+c(276,31,1.8,K7)+c(288,31,1.8,K7)+p('M276 38q6 5 12 0',0,K7,1.8);
+  s+=e(70,28,24,9,W7)+e(92,24,16,9,W7)+e(196,46,20,7,W7);
+  if(m.bs>=21)s+=p('M214 16l16 10-10 16-16-10z','#ec407a',K7,1.5)+p('M222 34c-4 20 10 30 0 50',0,K7,1);
+  for(let i=0;i<Math.min(6,m.sh);i++)s+=p(`M${120+i*22} ${30+(i%2)*12}q5-5 9 0q4-5 9 0`,0,K7,2);
+  s+=p(`M0 ${H-52}Q80 ${H-70} 160 ${H-56}T320 ${H-60}V${H}H0z`,m.D?'#8bc34a':'#a1887f')+p(`M0 ${H-30}Q120 ${H-42} 320 ${H-30}V${H}H0z`,m.D?'#689f38':'#8d6e63');
+  if(m.ear>=5)s+=e(48,H-28,36,10,'#4fc3f7','#0288d1')+(m.ear>=20?p(`M34 ${H-32}q4-8 9-2l5-1-3 4q-5 4-11-1z`,'#fff59d',K7,1)+p(`M54 ${H-31}q4-8 9-2l5-1-3 4q-5 4-11-1z`,'#fff59d',K7,1):'');
+  if(m.dict>=5)s+=[0,1,2,3,4].map(i=>e(206+i*16,H-18-i*6,6,3,'#bdbdbd','#757575')).join('');
+  if(m.dict>=20)s+=p(`M190 ${H-30}v-34`,0,K7,2.5)+c(190,H-66,5,'#fff59d','#f9a825',2);
+  if(m.lt>=1){const hx=236,hy=H-66,fl=m.lvB>=3;s+=r(hx,hy-(fl?24:0),62,36+(fl?24:0),'#fff3e0',BR,2,2)+p(`M${hx-6} ${hy-(fl?24:0)}L${hx+31} ${hy-(fl?50:26)}L${hx+68} ${hy-(fl?24:0)}z`,m.lvB>=5?'#ffca28':'#e57373',BR,2)+r(hx+25,hy+14,12,22,BR,0,2);
+    const lit=m.lvB>=2?'#fff176':SKY;s+=r(hx+6,hy+8,12,10,lit,BR,1,1.5)+r(hx+44,hy+8,12,10,lit,BR,1,1.5);if(fl)s+=r(hx+6,hy-16,12,10,lit,BR,1,1.5)+r(hx+44,hy-16,12,10,lit,BR,1,1.5);
+    if(m.lvB>=4)s+=p(`M${hx+31} ${hy-(fl?50:26)}v-18`,0,K7,2)+p(`M${hx+31} ${hy-(fl?68:44)}l12 4-12 5z`,R7);
+    const lvT=m.lvB?LV[m.lvB-1]:'';if(lvT)s+=r(hx+20,hy-(fl?40:16)+3,22,12,W7,0,3)+tx(hx+31,hy-(fl?40:16)+12,lvT,9,'#5d4037')}
+  const st=m.D>=100?7:m.D>=60?6:m.D>=30?5:m.D>=14?4:m.D>=7?3:m.D>=3?2:m.D>=1?1:0,tx0=150,gy=H-52;
+  if(st===1)s+=e(tx0,gy+2,14,5,'#6d4c41')+e(tx0,gy-1,4,3,'#a1887f');
+  if(st===2)s+=p(`M${tx0} ${gy}v-14`,0,'#558b2f',3)+p(`M${tx0} ${gy-10}c-8 0-12-6-12-10 8 0 12 4 12 10zM${tx0} ${gy-12}c0-6 5-10 12-10 0 6-5 10-12 10z`,'#7cb342');
+  if(st>=3){const k=[0,0,0,0.45,0.65,0.85,1,1][st],th=30+50*k,cw=20+30*k;s+=p(`M${tx0-4-4*k} ${gy}L${tx0-2} ${gy-th}h4L${tx0+4+4*k} ${gy}z`,'#6d4c41');
+    s+=c(tx0,gy-th-cw*0.35,cw,'#43a047')+c(tx0-cw*0.75,gy-th+cw*0.1,cw*0.7,'#4caf50')+c(tx0+cw*0.75,gy-th+cw*0.1,cw*0.7,'#4caf50')+c(tx0,gy-th-cw*0.1,cw*0.75,'#66bb6a');
+    if(st===7)for(let i=0;i<14;i++)s+=c(tx0+Math.cos(i*2.4)*cw*0.9,gy-th-cw*0.1+Math.sin(i*2.4)*cw*0.6,3.2,'#f8bbd0');
+    const nf=Math.min(20,Math.floor(m.voc/10)),cx=tx0,cy=gy-th-cw*0.05;for(let i=0;i<nf;i++){const a=i*2.39996,rr=cw*0.25+cw*0.7*Math.sqrt((i+0.5)/20);s+=c((cx+Math.cos(a)*rr).toFixed(1),(cy+Math.sin(a)*rr*0.7).toFixed(1),4,'#e53935','#b71c1c',1)}}
+  else if(m.voc>=10){s+=p(`M${tx0+22} ${gy+6}h28l-4 14h-20z`,'#a1887f',BR,1.5);for(let i=0;i<Math.min(5,Math.floor(m.voc/10));i++)s+=c(tx0+28+i*5,gy+5,3.5,'#e53935')}
+  const FC=['#e91e63','#ffeb3b','#ab47bc','#ff7043','#29b6f6','#fff'];for(let i=0;i<Math.min(12,m.fp);i++){const x=96+i*11,y=H-14-(i%2)*6;s+=p(`M${x} ${y}v-10`,0,'#33691e',1.6)+c(x,y-12,4.2,FC[i%6],'#c2185b',1)+c(x,y-12,1.6,'#ffc107')}
+  for(let i=0;i<Math.min(8,m.talk);i++){const x=110+i*20,y=H-60-(i%3)*16;s+=p(`M${x} ${y}l-6-5v10zM${x} ${y}l6-5v10z`,['#ff80ab','#b388ff','#80d8ff','#ffd180'][i%4],K7,0.8)}
+  if(m.pw>=20)s+=[0,1,2,3,4,5].map(i=>r(4+i*12,H-68,4,20,'#d7ccc8',BR,1,1)).join('')+p(`M2 ${H-62}h70M2 ${H-54}h70`,0,BR,2);
+  if(m.pw>=100)s+=p(`M78 ${H-48}v-18a8 8 0 0 1 16 0v18`,0,BR,3);
+  if(m.vchk>=1)for(let i=0;i<Math.min(3,m.vchk);i++)s+=r(196+i*10,H-50-i*2,5,18,'#90a4ae',0,1)+r(193+i*10,H-56-i*2,11,8,'#ffca28',0,2);
+  return `<svg class="ach7s${big?' big':''}" viewBox="0 0 320 ${H}" role="img" aria-label="Bức tranh thành quả">${s}</svg>`}
+function achCard7(full){const m=achM7(),done=achDone7(m),nx=achNext7(m);
+  const nxH=nx?`<div class="nx7"><span>Mốc tiếp theo: <b>${esc(nx[2])}</b> · ${esc(nx[3])}</span><span class="bar"><i style="width:${Math.min(100,Math.round(m[nx[4]]/nx[5]*100))}%"></i></span><span class="muted">${Math.min(m[nx[4]],nx[5])}/${nx[5]}</span></div>`:'<div class="nx7"><b>Chị đã đạt mọi mốc. Tuyệt vời!</b></div>';
+  return `<div class="ach7">${achSVG7(m,full)}<div class="ach7t"><b>🌳 Bức tranh thành quả</b> <span class="muted">${done.length}/${MS7.length} mốc</span></div>${nxH}
+   ${full?`<div class="bg7">${MS7.map(x=>{const ok=done.includes(x[0]);return `<div class="b7 ${ok?'ok':''}">${ico7(x[1],40)}<b>${esc(x[2])}</b><small>${esc(x[3])}</small></div>`}).join('')}</div>`:`<button class="ghost" data-a="ach7Open" style="width:100%;margin-top:6px">Xem các mốc và huy hiệu ›</button>`}</div>`}
+function achCheck7(silent){fcTrack7();const done=achDone7(achM7()),nw=done.filter(id=>!S.ach.seen.includes(id));if(!nw.length)return [];S.ach.seen=S.ach.seen.concat(nw);save();
+  if(!silent)toast('🎉 Bức tranh thành quả có thêm: <b>'+nw.map(id=>esc(MS7.find(x=>x[0]===id)[2])).join(', ')+'</b>. <a href="#" data-a="ach7Open">Xem tranh</a>');return nw}
+function renderAch7(){const el=document.getElementById('v-ach');if(!el)return;el.innerHTML=`<button class="back" data-a="tab" data-v="home">‹ Hôm nay</button><h1>Bức tranh thành quả</h1>
+  <p class="muted">Mỗi khi chị học đều đặn và qua một bài kiểm tra, bức tranh có thêm một phần: cây lớn dần theo số ngày học, ngôi nhà xây cao theo trình độ, hoa nở khi qua âm của tuần, quả chín theo số từ vựng.</p>${achCard7(true)}`}
+
+/* ---- gắn vào app ---- */
+(function(){const st=document.createElement('style');st.textContent=`
+.pic7{flex:none;width:64px;height:64px;display:inline-flex}.pic7 svg{width:64px;height:64px}
+.scn7{width:100%;height:auto;display:block;border-radius:16px;margin:10px 0 4px;border:1.5px solid var(--line)}
+.sb7{opacity:.3;transition:opacity .3s}.sb7.on{opacity:1}
+.les .ico7{width:34px;height:34px;vertical-align:middle;margin-right:8px}
+.bd7{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.bd7h{font-weight:800;font-size:17px;margin:4px 0 6px}
+.bd7s{background:var(--soft);border-radius:14px;padding:10px 12px;margin:8px 0}.bd7s>b{display:block;margin-bottom:6px}
+.sy7r,.ch7r{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin-bottom:6px}.sy7g{width:14px}
+.sy7{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;font-size:18px}
+.sy7 i{width:8px;height:8px;border-radius:50%;background:var(--mute)}.sy7.on{border-color:var(--acc);font-size:24px}.sy7.on i{width:18px;height:18px;background:var(--acc)}.sy7.mid i{width:12px;height:12px;background:var(--near)}
+.ch7{min-width:44px;min-height:40px;border-radius:10px;border:1.5px solid;font-size:17px;font-weight:700;padding:0 8px;background:var(--card)}
+.ch7.v{border-color:#f9ab00;color:light-dark(#9a6200,#ffc24d)}.ch7.c{border-color:#4c8bf5;color:light-dark(#1f5fcf,#8fb8ff)}.ch7.sel{background:light-dark(#fff3cd,#3a3020)}.ch7.bad{border-color:#ea4335;color:#ea4335;display:inline-flex;align-items:center}
+.ch7d{color:var(--mute);font-weight:800}.tp7{margin:6px 0}
+.mo7{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}.mo7>svg{flex:none;max-width:170px;height:auto;background:#fff;border-radius:12px}.mo7>div{flex:1;min-width:160px}
+.kh7{display:grid;gap:3px;margin:6px 0;font-size:14px}
+.af7{display:flex;gap:12px;align-items:center}.pic7b svg{width:88px;height:88px}.afr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}.afr span{display:flex;flex-direction:column;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:4px 8px}.afr small{color:var(--mute);font-size:12px}.afr i{font-style:normal;color:var(--mute)}
+.pv7{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:stretch}.pvv{background:var(--plum);color:var(--card);border-radius:10px;padding:6px 12px;font-weight:800;font-size:18px;display:flex;align-items:center}
+.pvp{display:flex;flex-direction:column;background:var(--card);border:1.5px dashed var(--acc);border-radius:10px;padding:4px 10px}.pvp i{font-style:normal;font-size:20px;color:var(--acc)}.pvp small{color:var(--mute);font-size:12px;max-width:150px}
+.se7{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:flex-end;font-size:18px;margin-bottom:6px}.se7>span{display:inline-flex;flex-direction:column;align-items:center}.se7 i{border-radius:50%;background:var(--mute);width:6px;height:6px;margin-bottom:3px}.se7 .cw{font-weight:800}.se7 .cw i{width:14px;height:14px;background:var(--acc)}.se7 .fw{color:var(--mute)}.lk7{color:var(--acc);font-weight:800;font-size:22px;align-self:flex-end}
+.ach7{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:10px;margin:12px 0}.ach7s{width:100%;height:auto;display:block;border-radius:12px}
+.ach7t{display:flex;justify-content:space-between;align-items:center;margin:8px 2px 2px;font-size:16px}.nx7{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:14px;margin:4px 2px}.nx7 .bar{grid-column:1/-1}
+.bg7{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}.b7{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;border:1.5px solid var(--line);border-radius:14px;padding:8px;opacity:.45;filter:grayscale(1)}.b7.ok{opacity:1;filter:none;border-color:var(--ok)}.b7 small{color:var(--mute);font-size:12px}
+.vpic7{float:right;margin:0 0 6px 8px}`;document.head.appendChild(st)})();
+/* thẻ luyện: thêm hình cho từ */
+{const _pc=pc;pc=function(k){let h=_pc(k);try{const it=ITEMS[k];if(it&&it.kind!=='s'){const pic=wPic7(it.w,64);if(pic)h=h.replace(/<div class="wl">(<span class="emo"[^>]*>[^<]*<\/span>)?/,'<div class="wl"><span class="pic7">'+pic+'</span>')}}catch(e){}return h}}
+/* ôn từ: hiện hình làm gợi ý nhớ */
+{const _rv=vRevHTML;vRevHTML=function(s){let h=_rv(s);try{const R=VV.rv;if(R&&R.i<R.list.length){const pic=wPic7(R.list[R.i],72);if(pic)h=h.replace('<div class="vcard">','<div class="vcard"><span class="vpic7">'+pic+'</span>')}}catch(e){}return h}}
+/* Cách đọc: chỗ để phân tích từng bước (điền khi bấm) */
+{const _gh=guideHtml;guideHtml=function(it){return _gh(it)+'<div class="bd7"></div>'}}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-a="guide"]');if(!b)return;const card=b.closest('.pc');if(!card)return;
+  const g=card.querySelector(':scope>.guide .bd7');if(g&&!g.dataset.f){g.dataset.f=1;g.innerHTML=bd7(ITEMS[card.dataset.k])}},true);
+/* hội thoại: tranh tình huống */
+{const _rt=renderTalk;renderTalk=function(){_rt();try{const el=document.getElementById('v-talk');if(!el)return;
+  if(!TK){el.querySelectorAll('button[data-a="tkGo"]').forEach(btn=>{const D=TALKS[+btn.dataset.d],b=btn.querySelector('b');if(!D||!b||b.querySelector('.ico7'))return;const sp=SCN7[D.id];const pr=(sp?sp[1]:'bub').split(' ');b.insertAdjacentHTML('afterbegin',ico7(pr[0],34,pr[1]))});return}
+  const D=TALKS[TK.d],h1=el.querySelector('h1');if(D&&h1&&!el.querySelector('.scn7'))h1.insertAdjacentHTML('afterend',scn7(D,TK.done?'done':'me'))}catch(e){}}}
+/* tiến độ + trang đầu + kết quả kiểm tra: bức tranh thành quả */
+{const _rp=renderProg;renderProg=function(){_rp();try{const el=document.getElementById('v-prog');if(el&&!el.querySelector('.ach7')){const h1=el.querySelector('h1');(h1||el.firstChild)&&(h1?h1.insertAdjacentHTML('afterend',achCard7(false)):el.insertAdjacentHTML('afterbegin',achCard7(false)))}}catch(e){}}}
+function achHome7(){const h=document.getElementById('v-home');if(!h)return;let c=document.getElementById('ach7Home');
+  if(!c){c=document.createElement('div');c.id='ach7Home';c.className='keep';const a=document.getElementById('fcHome')||document.getElementById('lpHome');if(a)a.after(c);else h.appendChild(c)}
+  c.innerHTML=achCard7(false);const m=document.getElementById('moreHome');if(m&&m.previousElementSibling!==c&&c.nextElementSibling!==m)c.after(m)}
+{const _rt=renderTest;renderTest=function(){_rt();try{if(TS.i>=TEST.length){const el=document.getElementById('v-test'),nw=achCheck7(true);if(el&&!el.querySelector('.ach7')){const bx=el.querySelector('.box');const html=(nw.length?'<div class="how"><b>🎉 Bức tranh thành quả có thêm</b><div>'+nw.map(id=>esc(MS7.find(x=>x[0]===id)[2])).join(', ')+'</div></div>':'')+achCard7(false);bx?bx.insertAdjacentHTML('afterend',html):el.insertAdjacentHTML('beforeend',html)}}}catch(e){}}}
+{const _sh=show;show=function(v){fcTrack7();_sh(v);try{if(v==='ach')renderAch7();if(v==='ach')document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==='home'));if(v==='home')achHome7();achCheck7(false)}catch(e){}}}
+(function(){const app=document.getElementById('v-test');if(app&&!document.getElementById('v-ach')){const s=document.createElement('section');s.className='view';s.id='v-ach';app.after(s)}})();
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='fcNext'||a==='fcSet')fcTrack7();
+  if(a==='ach7Open'){ev.preventDefault();show('ach');window.scrollTo(0,0)}
+  else if(a==='bd7s')bdSnd7(b);
+  else if(a==='bd7r'){const card=b.closest('.pc'),it=card&&ITEMS[card.dataset.k];if(it)speak(it.w,+b.dataset.r)}
+  else if(a==='bd7x')speak(b.dataset.w,0.7)},true);
+/* lần đầu: ghi nhận các mốc đã đạt, báo một lần */
+(function(){if(!S.ach.init){S.ach.init=1;const n=achCheck7(true).length;save();if(n)setTimeout(()=>toast('🌳 Mới: <b>Bức tranh thành quả</b>. Chị đã đạt '+n+' mốc từ trước. <a href="#" data-a="ach7Open">Xem tranh</a>'),1500)}
+  try{if(document.getElementById('v-home')&&document.getElementById('v-home').classList.contains('show'))achHome7()}catch(e){}})();
+}
+
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
