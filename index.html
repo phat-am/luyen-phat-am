@@ -5789,6 +5789,8 @@ function hero9(){const h=document.querySelector('#v-home .hero');if(!h)return;le
 document.addEventListener('click',()=>{const v=document.querySelector('.view.show');if(!v||curView==='quiz')return;const n=()=>[v.querySelectorAll('.right,.fb.ok').length,v.querySelectorAll('.wrong,.fb.bad').length],a=n(),w=curView;setTimeout(()=>{if(curView!==w)return;const b=n();if(b[1]>a[1])sfx9('bad');else if(b[0]>a[0])sfx9('ok')},70)},true);
 {const _rp=renderPath;renderPath=function(){_rp();const el=document.getElementById('v-path'),L=lpState();if(!el||!S.set.lpShort||L.length!==1||L[0].s.id!=='test')return;const p=el.querySelector('#lpMode+p'),n=p&&p.nextElementSibling;
   if(p)p.textContent=L[0].done?'Hôm nay chị đã làm xong bài kiểm tra. Mai học tiếp như thường.':'Hôm nay chỉ có bài kiểm tra, khoảng 10 phút. Muốn học bài thường thì bấm ⏭ Bỏ qua, ngày mai app hỏi lại.';if(n&&n.classList.contains('muted'))n.remove()}}
+/* thẻ Học hôm nay đã vẽ lúc mở app, trước khi có lộ trình của ngày kiểm tra: vẽ lại cho đúng số bước, số phút */
+try{if(curView==='home'){lpHomeCard();lpLocks()}}catch(e){}
 if(curView==='home')home8();
 }
 
