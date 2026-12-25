@@ -365,7 +365,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.w)S=JSON.parse(JSON.stringify(DEF));
 S.set=Object.assign({},DEF.set,S.set||{});S.pairs=S.pairs||{r:0,n:0};S.days=S.days||{};
 const SILMS=()=>Math.round((S.set.sil||1)*1000),silTxt=()=>String(S.set.sil||1).replace('.',',')+' giây';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let SV14=null;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(SV14)SV14()};
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5)};
 function bump(){const t=today();S.days[t]=(S.days[t]||0)+1}
 function streak(){let t=today(),n=0;if(!S.days[t])t--;while(S.days[t]){n++;t--}return n}
@@ -8573,6 +8573,125 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* máy chưa thử loa và micro lần nào thì nhắc ở đầu trang */
 function nw15(){const h=document.getElementById('v-home');if(!h)return;let n=document.getElementById('nw15');const d=document.getElementById('diag'),on=!inFrame&&(SR||canRec)&&!(S.mic&&S.mic.c);if(!on){if(n)n.remove();if(d)d.style.display='';return}if(d)d.style.display='none';if(!n){n=document.createElement('button');n.id='nw15';n.className='nw15 keep';n.dataset.a='n9Go';n.dataset.g='mic';n.innerHTML='<em style="font-style:normal;font-size:22px">🎧</em><span>Máy này chưa thử loa và micro</span><b>Thử 1 phút ›</b>';h.prepend(n)}}
 {const _h=home8;home8=function(){_h();nw15()}}
+/* ================= ĐỒNG BỘ MÁY TÍNH VÀ ĐIỆN THOẠI (25/12/2026) =================
+   Nơi giữ: một gist riêng trong tài khoản GitHub của người học. Nội dung được nén và mã hóa AES-GCM ngay trên máy; chìa khóa chỉ nằm trên các máy đã nối (đi qua mã QR).
+   Mã truy cập GitHub chỉ có quyền Gists, lưu trong máy, không bao giờ nằm trong gist, trong app hay trong bản sao lưu.
+   Hai máy cùng học một ngày thì gộp ba chiều: so với bản gốc chung, bên nào thêm gì lấy nấy; số lượt, số phút được cộng lại. */
+(function(){const st=document.createElement('style');st.textContent=`
+.sy14{max-width:600px}.sy14 ol{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:b}.sy14 ol>li{counter-increment:b;display:grid;grid-template-columns:34px minmax(0,1fr);gap:11px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:13px 14px}.sy14 ol>li::before{content:counter(b);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:light-dark(#dcebf5,#33415c);color:light-dark(#0b2c4d,#d9ecfa)}.sy14 li b{font-size:17px}.sy14 li p{margin:4px 0 0;font-size:15.5px;line-height:1.45}
+.sy14 .vin{width:100%;margin-top:8px;-webkit-text-security:disc}.sq14{background:#fff;border-radius:18px;padding:14px;margin:12px auto;width:min(86vw,320px);border:1.5px solid var(--line)}.sq14 svg{display:block;width:100%;height:auto}
+.sv14{position:fixed;inset:0;z-index:120;background:#000;display:grid;place-items:center}.sv14 video{width:100%;height:100%;object-fit:cover}.sv14 i{position:absolute;width:min(70vw,300px);aspect-ratio:1;border:4px solid #fff;border-radius:24px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}.sv14 p{position:absolute;top:calc(24px + env(safe-area-inset-top,0px));left:16px;right:16px;margin:0;color:#fff;font-size:18px;font-weight:700;text-align:center;z-index:2}.sv14 button{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:2;min-width:180px}
+.dv14{display:grid;gap:8px;margin:12px 0}.dv14>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:15px;padding:10px 12px;font-size:16px}.dv14 em{font-style:normal;font-size:26px;line-height:1}.dv14 small{display:block;color:var(--mute);font-size:14px}
+.nb15{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 6px}.nb15 .nw15{margin:0;padding:7px 10px;gap:8px;line-height:1.25}.nb15 .nw15 b{display:block;color:inherit;font-size:15.5px;white-space:normal}.nb15 .nw15 small{color:var(--skyd);font-weight:700;font-size:13.5px}`;document.head.appendChild(st)})();
+
+const YK14='phatam_sy',BK14='phatam_sb',FN14='tien-do-phat-am.txt',AP14='https://api.github.com';
+let Y14=null,B14={},SB14=0,ST14='',TM14=0,LS14=0,QR14S=false;
+try{Y14=JSON.parse(localStorage.getItem(YK14))||null}catch(e){}try{B14=JSON.parse(localStorage.getItem(BK14))||{}}catch(e){}
+const ys14=()=>{try{Y14?localStorage.setItem(YK14,JSON.stringify(Y14)):localStorage.removeItem(YK14)}catch(e){}},bs14=()=>{try{Y14?localStorage.setItem(BK14,JSON.stringify(B14)):localStorage.removeItem(BK14)}catch(e){try{localStorage.setItem(BK14,JSON.stringify({sn:B14.sn}))}catch(x){}}};
+
+/* ---------- Gộp hai bản tiến độ ---------- */
+const cj14=x=>{if(Array.isArray(x))return '['+x.map(v=>cj14(v===undefined?null:v)).join()+']';if(x&&typeof x==='object')return '{'+Object.keys(x).filter(k=>x[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj14(x[k])).join()+'}';return JSON.stringify(x===undefined?null:x)};
+/* những thứ chỉ thuộc về từng máy: giọng đọc đã chọn, kết quả đo micro, mục lục, bản ghi âm, bài kiểm tra đang làm dở */
+function strip14(s){const o=JSON.parse(JSON.stringify(s));['mic','mnu','q9','syX'].forEach(k=>delete o[k]);if(o.set){delete o.set.vn;delete o.set.mn}if(o.kn)delete o.kn.nk;return o}
+const at14=new Set(['kn.run','gm.run','vd','ptd','dict','tr','focus']),ad14=P=>P.length===2&&/^(days|time|shTime)$/.test(P[0])||P.length===3&&P[0]==='kn'&&P[1]==='T'||P.length===3&&P[0]==='w'&&P[2]==='n',ob14=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function mg14(b,l,r,P,C){const jl=cj14(l),jr=cj14(r);/* hai bên ra cùng một con số nhưng mỗi bên tự cộng riêng thì vẫn phải cộng cả hai */if(l!==undefined&&r!==undefined&&jl===jr&&(C.first||cj14(b)===jl||!ob14(l)&&!(typeof l==='number'&&ad14(P))))return l;
+  if(C.first){if(l===undefined)return r;if(r===undefined)return l}else{const jb=cj14(b),u=(x,j)=>x===undefined?b===undefined:b!==undefined&&j===jb;if(u(l,jl))return r;if(u(r,jr))return l}
+  const mine=C.side==='l',pick=()=>mine?(l===undefined?r:l):(r===undefined?l:r);
+  if(at14.has(P.join('.')))return pick();
+  if(ob14(l)&&ob14(r)){const o={},B=ob14(b)?b:{};for(const k of new Set(Object.keys(l).concat(Object.keys(r)))){const v=mg14(B[k],l[k],r[k],P.concat(k),C);if(v!==undefined)o[k]=v}return o}
+  if(Array.isArray(l)&&Array.isArray(r))return ar14(Array.isArray(b)?b:[],l,r,P,C);
+  if(typeof l==='number'&&typeof r==='number'){if(ad14(P)&&!C.first)return Math.max(l,r,l+r-(typeof b==='number'?b:0));if(P[0]==='set'||P[0]==='lvN')return pick();if(P.join('.')==='kn.d0')return Math.min(l,r);return Math.max(l,r)}
+  return pick()}
+const id14=e=>ob14(e)?typeof e.w==='string'?'w:'+e.w.toLowerCase():Array.isArray(e.ids)?'i:'+e.ids.join():cj14(e):cj14(e);
+function ar14(b,l,r,P,C){const m=a=>{const M=new Map();a.forEach(e=>M.set(id14(e),e));return M},B=m(b),L=m(l),R=m(r),o=[];new Set([...L.keys(),...R.keys()]).forEach(k=>{const v=mg14(B.get(k),L.get(k),R.get(k),P.concat('#'),C);if(v!==undefined)o.push(v)});
+  if(o.length&&o.every(e=>ob14(e)&&typeof e.d==='number'))o.sort((x,y)=>x.d-y.d);return P[0]==='q9s'?o.slice(-90):o}
+function fx14(M,l,r){const d=s=>{const x=(s.lv||[]).slice(-1)[0];return x?x.d:0};if(M.lv&&M.lv.length&&d(l)!==d(r))M.lvN=d(l)>d(r)?l.lvN:r.lvN;return M}
+const big14=(l,r)=>Object.keys(l.days||{}).length>=Object.keys(r.days||{}).length?'l':'r';
+
+/* ---------- Nén và mã hóa ---------- */
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)},u64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),bu14=u=>b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),ub14=s=>u64(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));
+const zs14=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T('gzip'))).arrayBuffer()),ky14=k=>crypto.subtle.importKey('raw',ub14(k),'AES-GCM',false,['encrypt','decrypt']);
+async function en14(o){const iv=crypto.getRandomValues(new Uint8Array(12)),z=await zs14(new TextEncoder().encode(JSON.stringify(o)),CompressionStream),c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await ky14(Y14.k),z);return 'v1.'+b64(iv)+'.'+b64(c)}
+async function de14(t){const [v,i,c]=String(t).trim().split('.');if(v!=='v1')throw Object.assign(Error('x'),{c:'fmt'});try{const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:u64(i)},await ky14(Y14.k),u64(c));return JSON.parse(new TextDecoder().decode(await zs14(z,DecompressionStream)))}catch(e){throw Object.assign(Error('x'),{c:'key'})}}
+
+/* ---------- Nói chuyện với GitHub ---------- */
+async function gh14(m,p,b,h,t){const c=new AbortController(),T=setTimeout(()=>c.abort(),25000);try{const r=await fetch(AP14+p,{method:m,signal:c.signal,cache:'no-store',keepalive:!!(b&&document.hidden&&JSON.stringify(b).length<60000),headers:Object.assign({Accept:'application/vnd.github+json',Authorization:'Bearer '+(t||Y14.t)},b?{'Content-Type':'application/json'}:{},h||{}),body:b?JSON.stringify(b):undefined});if(r.status>=400)throw Object.assign(Error('x'),{c:r.status});return r}catch(e){if(!e.c)e.c='net';throw e}finally{clearTimeout(T)}}
+const ER14={401:'Mã GitHub đã hết hạn hoặc bị xóa. Chị tạo mã mới rồi dán lại nhé.',403:'GitHub từ chối. Mã chưa có quyền Gists, hoặc bấm quá nhiều lần, chờ vài phút.',404:'Không thấy bản lưu trên GitHub. Có thể nó đã bị xóa.',422:'GitHub không nhận dữ liệu này.',key:'Mã nối không khớp với bản lưu. Quét lại mã trên máy kia nhé.',fmt:'Bản lưu trên GitHub bị hỏng.',net:'Chưa có mạng. App tự thử lại sau.'},er14=e=>ER14[e&&e.c]||(e&&+e.c>=500?'GitHub đang trục trặc. App tự thử lại sau.':'Chưa đồng bộ được. App tự thử lại sau.');
+const dn14=()=>/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Android/i.test(navigator.userAgent)?(/Mobile/.test(navigator.userAgent)?'Điện thoại':'Máy tính bảng'):'Máy tính';
+/* đang làm bài thì chỉ gửi, chưa thay tiến độ đang mở */
+const idle14=()=>!job&&!X10&&!R12&&!H11&&!MT11&&(/^(home|path|prog|sy|ach|sounds)$/.test(curView)||curView==='kn');
+function use14(M){const k={mic:S.mic,mnu:S.mnu,q9:S.q9,syX:S.syX},vn=S.set.vn,mn=S.set.mn,nk=(S.kn||{}).nk,n=JSON.parse(JSON.stringify(M));Object.keys(k).forEach(x=>{if(k[x]!==undefined)n[x]=k[x]});n.set=Object.assign({},DEF.set,n.set||{});if(vn!==undefined)n.set.vn=vn;if(mn!==undefined)n.set.mn=mn;n.days=n.days||{};n.pairs=n.pairs||{r:0,n:0};if(n.kn&&nk)n.kn.nk=nk;S=n;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{vMy().forEach(vReg)}catch(e){}
+  try{applySimple()}catch(e){}if(curView!=='sy'){const y=scrollY;try{show(curView)}catch(e){}window.scrollTo(0,y)}else if(n9wide())n9Draw()}
+/* một lượt đồng bộ */
+async function go14(force){if(!Y14||!Y14.g||inFrame)return false;if(SB14){SB14=2;return false}if(navigator.onLine===false){ST14='net';ry14();return false}SB14=1;ry14();let ok=false;
+  try{for(let turn=0;turn<3;turn++){SB14=1;const L=strip14(S),dirty=!B14.sn||cj14(L)!==cj14(B14.sn),r=await gh14('GET','/gists/'+Y14.g,null,!dirty&&!force&&Y14.e?{'If-None-Match':Y14.e}:{});
+    if(r.status!==304){const et=r.headers.get('etag')||'',j=await r.json(),f=(j.files||{})[FN14];if(!f)throw Object.assign(Error('x'),{c:404});let tx=f.content;if(f.truncated)tx=await (await fetch(f.raw_url,{cache:'no-store'})).text();
+      const R=await de14(tx);if(B14.pn){if(((R.v||{})[Y14.d]||0)>=B14.pn){Y14.n=B14.pn;B14.sn=B14.ps;B14.b0=B14.pb}delete B14.pn;delete B14.ps;delete B14.pb}const first=!B14.sn,lost=((R.v||{})[Y14.d]||0)<(Y14.n||0),b=first?undefined:lost?(B14.b0||{}):B14.sn,M=fx14(mg14(b,L,R.S,[],{first,side:first?big14(L,R.S):(Y14.at||0)>=(R.at||0)?'l':'r'}),L,R.S),cm=cj14(M),diffL=cm!==cj14(L),need=cm!==cj14(R.S)||!(R.dv||{})[Y14.d];
+      let ap=!diffL;if(diffL&&cj14(strip14(S))===cj14(L)&&idle14()){use14(M);ap=true}
+      if(need){const n=(Y14.n||0)+1,O={v:Object.assign({},R.v,{[Y14.d]:n}),at:Math.max(Y14.at||0,R.at||0),dv:Object.assign({},R.dv,{[Y14.d]:{n:Y14.nm,t:Date.now()}}),S:M};B14.pn=n;B14.ps=ap?M:L;B14.pb=R.S;bs14();await gh14('PATCH','/gists/'+Y14.g,{files:{[FN14]:{content:await en14(O)}}});Y14.n=n;Y14.dv=O.dv;Y14.e='';LS14=Date.now();B14.b0=R.S;B14.sn=B14.ps;delete B14.pn;delete B14.ps;delete B14.pb}
+      else{Y14.dv=R.dv;Y14.e=ap?et:'';if(ap){B14.b0=R.S;B14.sn=M}}
+      Y14.w=!ap}
+    ok=true;Y14.ls=Date.now();ST14='';if(SB14!==2)break}
+  }catch(e){ST14=e&&e.c||'x'}SB14=0;ys14();bs14();ry14();return ok}
+/* có thay đổi thì vài giây sau gửi đi; mở lại app thì lấy về */
+let SG14='',TL14=0;function SVH(){if(!Y14)return;Y14.at=Date.now();const t=S.time;S.time=0;let g='';try{g=JSON.stringify(S)}finally{S.time=t}const only=g===SG14;SG14=g;if(only){if(!TM14&&!TL14)TL14=setTimeout(()=>{TL14=0;if(!TM14){ys14();go14()}},120000);return}if(!TM14)TM14=setTimeout(()=>{TM14=0;ys14();go14()},Math.max(4000,LS14+25000-Date.now()))}
+SV14=SVH;
+if(!inFrame){document.addEventListener('visibilitychange',()=>{if(!Y14)return;if(document.hidden){ys14();if(B14.sn&&cj14(strip14(S))!==cj14(B14.sn)){clearTimeout(TM14);TM14=0;go14()}}else go14()});window.addEventListener('online',()=>go14());window.addEventListener('pageshow',e=>{if(e.persisted)go14()});setInterval(()=>{if(Y14&&!document.hidden&&Date.now()-(Y14.ls||0)>90000)go14()},30000)}
+{const _s=show;show=function(v){_s(v);if(v==='sy')rSy14();if(Y14&&Y14.w&&v==='home'&&!SB14)setTimeout(()=>{if(idle14())go14()},400)}}
+
+/* ---------- Nối máy ---------- */
+const TU14='https://github.com/settings/personal-access-tokens/new?name='+encodeURIComponent('App luyen tieng Anh')+'&description='+encodeURIComponent('Dong bo tien do hoc giua may tinh va dien thoai')+'&expires_in=none&gists=write';
+let MS14='';const ok14=t=>/^(github_pat_\w{40,}|gh[pou]_\w{30,})$/.test(t);
+async function tk14(t){t=String(t||'').replace(/\s+/g,'');if(!ok14(t)){MS14='Chưa phải mã GitHub. Mã đúng bắt đầu bằng <b>github_pat_</b>. Chị bấm nút chép bên cạnh mã trên trang GitHub rồi dán lại.';rSy14();return}
+  MS14='⏳ Đang nối với GitHub…';rSy14();try{
+    if(Y14&&Y14.g){await gh14('GET','/gists/'+Y14.g,null,null,t);Y14.t=t;Y14.e=''}
+    else{const k=bu14(crypto.getRandomValues(new Uint8Array(32))),d=bu14(crypto.getRandomValues(new Uint8Array(6)));Y14={t,k,d,n:1,nm:dn14(),at:Date.now()};const L=strip14(S),O={v:{[d]:1},at:Y14.at,dv:{[d]:{n:Y14.nm,t:Date.now()}},S:L};
+      const j=await (await gh14('POST','/gists',{description:'Tien do app luyen tieng Anh (da ma hoa, dung xoa)',public:false,files:{[FN14]:{content:await en14(O)}}})).json();Y14.g=j.id;Y14.ls=Date.now();Y14.dv=O.dv;B14={sn:L,b0:L}}
+    ys14();bs14();ST14='';MS14='';QR14S=true;try{navigator.clipboard.writeText('').catch(()=>{})}catch(e){}sfx9('win')}
+  catch(e){if(Y14&&!Y14.g){Y14=null;B14={}}MS14=e.c===401?'GitHub không nhận mã này. Chị tạo lại mã mới rồi chép cả dòng nhé.':e.c===403||e.c===404?'Mã này chưa có quyền <b>Gists</b>. Chị tạo lại bằng nút ở bước 1, đừng đổi gì trong trang đó.':er14(e)}rSy14();if(Y14&&Y14.g)go14(1)}
+const pl14=()=>location.origin.startsWith('http')&&/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://phat-am.github.io/luyen-phat-am/',cd14=()=>pl14()+'#noi='+[Y14.t.replace(/^github_pat_/,'~'),Y14.g,Y14.k].join('.');
+async function jn14(t){const m=/#noi=([\w~]+)\.([0-9a-f]{20,40})\.([\w-]{40,50})/i.exec(String(t||''));if(!m)return false;const a=[m[1].replace(/^~/,'github_pat_'),m[2],m[3]];if(!ok14(a[0]))return false;
+  const od=Y14&&Y14.g===a[1]?Y14:null;Y14=od?Object.assign(od,{t:a[0],k:a[2],e:''}):{t:a[0],g:a[1],k:a[2],d:bu14(crypto.getRandomValues(new Uint8Array(6))),n:0,nm:dn14(),at:0};if(!od)B14={};MS14='';QR14S=false;show('sy');const o=await go14(1);if(!o&&!od&&(ST14==='key'||ST14===404||ST14===401)){const x=ST14;Y14=null;B14={};ys14();bs14();MS14=ER14[x];ST14='';rSy14();return true}if(o){sfx9('win');toast('Đã nối hai máy. Từ giờ app tự đồng bộ.')}rSy14();return true}
+const ql14=()=>window.QR14?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=(/github\.io$/.test(location.hostname)?'':pl14())+'qr.js';s.onload=ok;s.onerror=()=>no(Object.assign(Error('x'),{c:'net'}));document.head.appendChild(s)});
+/* quét mã bằng camera ngay trong app */
+async function sc14(){let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}}})}catch(e){MS14=/NotAllowed/.test(e&&e.name)?'Máy chưa cho app dùng camera. Chị bấm biểu tượng ổ khóa cạnh địa chỉ trang, bật Camera rồi quét lại.':'Không mở được camera trên máy này.';rSy14();return}
+  const w=document.createElement('div');w.className='sv14';w.innerHTML='<p>Đưa mã vuông trên máy tính vào khung</p><video playsinline muted></video><i></i><button class="big">Thôi</button>';document.body.appendChild(w);const v=w.querySelector('video');v.srcObject=st;v.play().catch(()=>{});let on=true;const end=()=>{on=false;st.getTracks().forEach(t=>t.stop());w.remove()};w.querySelector('button').onclick=end;
+  let bd=null;try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))bd=new BarcodeDetector({formats:['qr_code']})}catch(e){}if(!bd)try{await ql14()}catch(e){end();MS14=er14(e);rSy14();return}
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),t0=Date.now();while(on){await new Promise(r=>setTimeout(r,160));if(!on||!v.videoWidth)continue;let t='';try{if(bd){const a=await bd.detect(v);t=a[0]&&a[0].rawValue||''}else{const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));c.width=v.videoWidth*k|0;c.height=v.videoHeight*k|0;x.drawImage(v,0,0,c.width,c.height);t=window.QR14.read(x.getImageData(0,0,c.width,c.height).data,c.width,c.height)||''}}catch(e){bd=null;try{await ql14()}catch(_){}}
+    if(t){if(/#noi=/.test(t)){end();if(!(await jn14(t))){MS14='Mã này không đúng. Chị bấm “Hiện mã nối” trên máy kia rồi quét lại.';rSy14()}return}w.querySelector('p').textContent='Mã này không phải mã nối của app'}if(Date.now()-t0>120000)end()}}
+
+/* ---------- Trang đồng bộ ---------- */
+const ag14=t=>{const s=Math.max(0,(Date.now()-(t||0))/1000);return !t?'chưa lần nào':s<60?'vừa xong':s<3600?Math.floor(s/60)+' phút trước':s<86400?Math.floor(s/3600)+' giờ trước':Math.floor(s/86400)+' ngày trước'};
+function ry14(){if(curView==='sy')rSy14(1);else if(n9wide()&&Y14)try{const e=document.querySelector('#n9 [data-g="sy"] small');if(e)e.textContent=st14()}catch(e){}}
+const st14=()=>!Y14?'Chưa bật':ST14&&ST14!=='net'?'Cần xem lại':'Đã bật';
+function rSy14(soft){const el=document.getElementById('v-sy');if(!el)return;if(soft&&el.contains(document.activeElement)&&/INPUT/.test(document.activeElement.tagName))return;const ph=/Android|iPhone|iPad/i.test(navigator.userAgent),ms=MS14?`<div class="fb near" style="margin:12px 0">${MS14}</div>`:'',H='<button class="back" data-a="tab" data-v="home">‹ Hôm nay</button><h1>Đồng bộ máy tính và điện thoại</h1>';
+  if(inFrame){el.innerHTML=H+'<p class="muted">Phần này chỉ chạy ở bản trên web, mở bằng Chrome.</p>';return}
+  const scan=`<button class="big${ph?'':' alt'}" data-a="syScan">📷 Quét mã trên máy kia</button>`,steps=`<ol><li><div><b>Mở trang tạo mã của GitHub</b><p>Mọi ô đã điền sẵn. Chị kéo xuống cuối, bấm nút xanh <b>Generate token</b>, bấm thêm lần nữa nếu máy hỏi lại.</p><a class="ib mic" style="margin-top:9px;text-decoration:none" href="${TU14}" target="_blank" rel="noopener noreferrer" data-a="syOpen">Mở GitHub ↗</a></div></li><li><div><b>Chép mã</b><p>Trang hiện một dòng bắt đầu bằng <b>github_pat_</b>. Bấm hình hai ô vuông bên cạnh để chép.</p></div></li><li><div><b>Quay lại đây, dán mã</b><p>Máy hỏi xem bảng nhớ tạm thì chị bấm Cho phép.</p><button class="ib mic" data-a="syPaste" style="margin-top:9px">📋 Dán mã</button><input class="vin" id="syIn" placeholder="Hoặc dán vào ô này" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mã GitHub"></div></li></ol>`,
+   safe='<details class="tkvoc" style="margin-top:14px"><summary>Có an toàn không?</summary><p>Mã GitHub này chỉ được phép dùng phần Gists, không đụng được vào app hay kho khác của chị. Mã nằm trong máy chị, không gửi cho ai.</p><p>Tiến độ được khóa lại trước khi gửi lên, chỉ máy đã nối mới mở được. Đừng chụp hay gửi mã vuông cho người khác.</p><p>Muốn hủy: vào GitHub, mục Settings, Developer settings, Personal access tokens, xóa mã “App luyen tieng Anh”.</p></details>';
+  if(!Y14||!Y14.g){el.innerHTML=H+`<div class="sy14"><p>Học ở máy nào cũng được, tiến độ tự chạy sang máy kia. Chỉ phải nối một lần.</p>${ms}${ph?`<div class="vcard"><b>Trên điện thoại này</b><p class="muted" style="margin:4px 0 10px">Làm xong trên máy tính trước, máy tính sẽ hiện một mã vuông. Rồi bấm nút này và chĩa camera vào mã.</p>${scan}</div><details class="tkvoc"><summary>Chưa làm trên máy nào? Bắt đầu ở đây</summary>${steps}</details>`:steps+`<p class="muted" style="margin:16px 0 8px">Máy kia đã bật đồng bộ rồi thì chỉ cần quét mã:</p>${scan}`}${safe}</div>`;return}
+  const D=Object.entries(Y14.dv||{}).sort((a,b)=>(b[0]===Y14.d)-(a[0]===Y14.d)),bad=ST14&&ST14!=='net';
+  el.innerHTML=H+`<div class="sy14">${ms}<div class="sy9"><span class="mh9">${hat9(bad?'think':'happy',84)}</span><div class="bb9"><b>${bad?'Đồng bộ đang bị dừng':SB14?'Đang đồng bộ…':ST14==='net'?'Chưa có mạng':'Đồng bộ đang bật'}</b><br><span style="font-size:16px">${bad?er14({c:ST14}):'Lần gần nhất: '+ag14(Y14.ls)}</span></div></div>
+   ${D.length?`<div class="dv14">${D.map(([k,x])=>`<div><em>${/Điện|iPhone/.test(x.n)?'📱':/bảng|iPad/.test(x.n)?'📲':'💻'}</em><span>${esc(x.n)}${k===Y14.d?' (máy này)':''}<small>${k===Y14.d?'gửi, nhận':'Gửi lên'} ${ag14(k===Y14.d?Y14.ls:x.t)}</small></span><b>✓</b></div>`).join('')}</div>`:''}
+   ${bad&&(ST14===401||ST14===403)?steps:''}
+   ${QR14S?`<div id="syQ" class="sq14"><p class="muted" style="margin:0;color:#444">Đang tạo mã…</p></div><p style="text-align:center;margin:0 0 6px"><b>Trên điện thoại:</b> mở app này, bấm <b>☁️ Nối với máy kia</b> ở đầu trang, bấm <b>Quét mã</b> rồi chĩa camera vào đây.</p><button class="ghost" data-a="syHide" style="width:100%">Cất mã đi</button>`:`<button class="big${D.length>1?' alt':''}" data-a="syShow">${D.length>1?'Nối thêm máy khác':'Hiện mã nối để điện thoại quét'}</button>`}
+   <button class="ghost" data-a="syNow" style="width:100%;margin-top:8px">🔄 Đồng bộ ngay</button><button class="ghost" data-a="syOff" style="width:100%;margin-top:8px">Ngắt máy này</button>${safe}</div>`;
+  if(QR14S)ql14().then(()=>{const q=document.getElementById('syQ');if(!q)return;const m=window.QR14.make(cd14());q.innerHTML=`<svg viewBox="-2 -2 ${m.n+4} ${m.n+4}" shape-rendering="crispEdges" role="img" aria-label="Mã nối máy"><path d="${m.p}" fill="#000"/></svg>`}).catch(()=>{const q=document.getElementById('syQ');if(q)q.innerHTML='<p style="margin:0;color:#444">Cần có mạng để hiện mã. Bấm lại sau nhé.</p>'})}
+let OF14=0;document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]'),a=b&&b.dataset.a;if(!a||a.slice(0,2)!=='sy')return;
+  if(a==='syPaste'){const i=document.getElementById('syIn');if(i&&i.value.trim()){tk14(i.value);return}(navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText():Promise.reject()).then(t=>tk14(t)).catch(()=>{MS14='Máy không cho đọc bảng nhớ tạm. Chị bấm giữ vào ô “Hoặc dán vào ô này”, chọn Dán.';rSy14()})}
+  else if(a==='syScan')sc14();else if(a==='syShow'){QR14S=true;rSy14()}else if(a==='syHide'){QR14S=false;rSy14()}else if(a==='syNow')go14(1);
+  else if(a==='syGo')show('sy');
+  else if(a==='syOff'){if(!OF14){OF14=1;b.textContent='Bấm lần nữa để ngắt. Tiến độ trên máy này vẫn còn.';setTimeout(()=>{OF14=0;if(curView==='sy')rSy14()},4000);return}OF14=0;Y14=null;B14={};ys14();bs14();ST14='';QR14S=false;rSy14()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='syIn'&&ok14(e.target.value.trim()))tk14(e.target.value)});
+
+/* ---------- Lối vào: mục lục, đầu trang ---------- */
+(function(){const app=document.getElementById('v-test');if(app&&!document.getElementById('v-sy')){const s=document.createElement('section');s.className='view';s.id='v-sy';app.after(s)}})();
+N9R.sy=()=>show('sy');
+{const _g=n9G;n9G=function(q){const r=_g(q);if(!q){const t=r.find(x=>x.id==='td');if(t){t.d='Kết quả, đồng bộ, sao lưu';t.L.splice(1,0,['sy','☁️ Đồng bộ máy tính, điện thoại',st14()])}}return r}}
+nw15=function(){const h=document.getElementById('v-home');if(!h)return;let n=document.getElementById('nw15');const d=document.getElementById('diag'),m=!inFrame&&(SR||canRec)&&!(S.mic&&S.mic.c),s=!inFrame&&(!Y14||!Y14.g)&&!S.syX;if(d)d.style.display=m?'none':'';if(!m&&!s){if(n)n.remove();return}if(!n){n=document.createElement('div');n.id='nw15';n.className='nb15 keep';h.prepend(n)}
+  n.innerHTML=(m?'<button class="nw15" data-a="n9Go" data-g="mic"><em style="font-style:normal;font-size:23px">🎧</em><span><b>Thử loa và micro</b><small>1 phút ›</small></span></button>':'')+(s?'<button class="nw15" data-a="syGo"><em style="font-style:normal;font-size:23px">☁️</em><span><b>Nối với máy kia</b><small>Đồng bộ ›</small></span></button>':'')};
+/* mở từ đường dẫn trong mã QR */
+(function(){if(inFrame||!/^#noi=/.test(location.hash))return;const t=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setTimeout(()=>{jn14(t).then(o=>{if(!o){MS14='Mã nối không đúng. Chị quét lại mã trên máy kia nhé.';show('sy')}})},500)})();
+if(Y14&&!inFrame)setTimeout(()=>go14(),900);
 // Khung màu xanh da trời thay cho màu tím (25/12/2026, chị chọn): thẻ đầu trang, đầu mục lục, nút Mục lục
 {const st=document.createElement('style');
 const cl=o=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 70'><g fill='#fff' fill-opacity='${o}'><path d='M18 70a17 17 0 0 1 2-34 23 23 0 0 1 43-9 19 19 0 0 1 31 13 15 15 0 0 1 8 30z'/><path d='M128 70a13 13 0 0 1 1-26 18 18 0 0 1 34-7 15 15 0 0 1 24 10 12 12 0 0 1 13 23z'/></g></svg>`)}")`;
