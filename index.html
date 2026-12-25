@@ -8384,7 +8384,9 @@ const n9cur=()=>{const v=curView;if(N9L&&N9L[1]===v&&(v!=='vocab'||VV.mode==='ho
 /* ---------- Nội dung ---------- */
 function n9G(req){
   const st=lpState(),mi=(id,m)=>{const x=st.find(o=>o.s.id===id);return (x?x.s.min:m)+' phút'},lv=(S.lv||[]).slice(-1)[0],n5=Math.min(5,need9().length),end=S.q5.length>=10,due=lpNeedTest(),vc=vcLast(),dv=vDue().length,my=vMy().length,pn=Object.keys(S.pt||{}).filter(k=>PM8[k]).length,T=td8();
-  if(req)return [['kn','Khóa nói B1 → C1','Mỗi ngày một buổi, 5 phút',dn10(1,50)+'/50'],['now','Mẫu câu hôm nay','Cách ngày, 3 phút',T.done?'✓ Xong':pn+'/50'],['ses','Phát âm hôm nay','Cách ngày, 3 phút',lpPeek().ses?'✓ Xong':''],['ear','Luyện tai','Cách ngày, 2 phút',lpPeek().ear?'✓ Xong':''],['dict','Nghe chép một câu','Cách ngày, 2 phút',''],
+  /* bản 10 phút: bốn phần này luân phiên cách ngày; bản 60 phút: ngày nào cũng có */
+  const cg=(id,m)=>S.set.lpShort?'Cách ngày, '+m+' phút':'Mỗi ngày, '+mi(id,m),xg=id=>{const x=st.find(o=>o.s.id===id);return x&&x.done&&!x.sk?'✓ Xong':''};
+  if(req)return [['kn','Khóa nói B1 → C1','Mỗi ngày một buổi, 5 phút',dn10(1,50)+'/50'],['now','Mẫu câu hôm nay',cg('pat',3),T.done?'✓ Xong':pn+'/50'],['ses','Phát âm hôm nay',cg('pron',3),lpPeek().ses?'✓ Xong':''],['ear','Luyện tai',cg('ear',2),lpPeek().ear?'✓ Xong':''],['dict','Nghe chép một câu',cg('dict',2),xg('dict')],
     ['q5','Kiểm tra 5 mẫu câu',end?'Đã xong cả 10 chặng':'App tự nhắc',end?'':n5>=5?'!Đến lúc':n5+'/5'],['lv','Kiểm tra trình độ',lv?'Hai tuần một lần, lần trước '+esc(lv.lv):'Hai tuần một lần',due?'!Đến lúc':'']];
   return [
    {id:'tu',c:'#1f9d55',ic:icon8('book',30),t:'Từ vựng',d:'Trò chơi, mỗi ngày, sổ từ',L:[
@@ -8402,12 +8404,12 @@ function n9G(req){
 function n9opt(){const s=S.set,sg=(k,t,v,o)=>`<div class="n9c" role="group" aria-label="${t}"><span>${t}</span><div class="n9s">${o.map(([x,n])=>`<button data-a="n9Set" data-k="${k}" data-x="${x}" class="${String(v)===x?'on':''}" aria-pressed="${String(v)===x}">${n}</button>`).join('')}</div></div>`,sw=(k,t,on)=>`<button class="n9w${on?' on':''}" role="switch" aria-checked="${!!on}" data-a="n9Set" data-k="${k}"><span>${t}</span><i></i></button>`;
   return `<div style="height:6px"></div>${sg('acc','Giọng mẫu',s.acc,[['en-GB','Anh-Anh'],['en-US','Anh-Mỹ']])}${sg('slow','Nút Chậm đọc ở tốc độ',s.slow,[['0.4','0,4×'],['0.5','0,5×'],['0.6','0,6×'],['0.7','0,7×']])}${sg('target','Mức điểm cần đạt',s.target,[['0.7','70'],['0.75','75'],['0.8','80'],['0.85','85'],['0.9','90']])}${sg('lp','Lộ trình mỗi ngày',s.lpShort?1:0,[['1','10 phút'],['0','60 phút']])}
    ${sw('ipa','Phiên âm dưới câu',s.ipa!==false)}${sw('ct','Cấu trúc S + V + O dưới câu',s.ct!==0)}${sw('snd','Tiếng báo đúng, sai',s.snd!==0)}<button class="n9m${curView==='mic'?' cu':''}" data-a="n9Go" data-g="mic">Chỉnh loa và micro</button><button class="n9m" data-a="n9Go" data-g="set">Xem tất cả cài đặt</button>`}
-let N9O=null;
-function n9Draw(){const m=document.getElementById('n9');if(!m||curView==='quiz')return;const cu=n9cur(),G=n9G(),L=lpState(),n=L.filter(x=>x.done).length,min=L.filter(x=>!x.done).reduce((a,x)=>a+x.s.min,0),all=n>=L.length,w=N9W.matches,l=m.querySelector('.n9l'),y=l?l.scrollTop:0;
+let N9O=null,n9Q=L=>L; /* n9Q: chỉ đếm các bước cần học (khối Cần học gán lại) */
+function n9Draw(){const m=document.getElementById('n9');if(!m||curView==='quiz')return;const cu=n9cur(),G=n9G(),A=lpState(),L=n9Q(A),mo=A.some(x=>!x.done),n=L.filter(x=>x.done).length,min=L.filter(x=>!x.done).reduce((a,x)=>a+x.s.min,0),all=n>=L.length,w=N9W.matches,l=m.querySelector('.n9l'),y=l?l.scrollTop:0;
   const gr=g=>`<div class="n9g${g.id===N9O?' on':''}" data-id="${g.id}" style="--c:${g.c}"><button class="n9a" data-a="n9Grp" data-g="${g.id}" aria-expanded="${g.id===N9O}" aria-controls="n9-${g.id}"><span class="n9k">${g.ic}${g.hot?'<em></em>':''}</span><span>${g.t}<small>${g.hot?'Đến lúc kiểm tra rồi':g.d}</small></span><i></i></button><div class="n9p" id="n9-${g.id}"><div>${g.H?g.H():g.L.map(bt).join('')}</div></div></div>`;
   const bt=([id,t,s])=>`<button class="n9i${id===cu?' cu':''}"${id===cu?' aria-current="page"':''} data-a="n9Go" data-g="${id}"><span>${esc(t)}</span>${s?`<small>${s}</small>`:''}</button>`;
   m.innerHTML=`<div class="n9h"><span>${hat9(all?'cheer':'happy',62)}</span><div><b>Chị muốn luyện gì?</b><small>${all?'Hôm nay đã học đủ rồi':`Hôm nay xong ${n}/${L.length} bước`}</small></div><button class="n9x" data-a="n9X" aria-label="${w?'Thu gọn mục lục':'Đóng mục lục'}">${w?'«':'✕'}</button></div>
-  <div class="n9l"><button class="n9d${all?' ok':''}" data-a="n9Go" data-g="path"><span>${all?'✓ Lộ trình hôm nay':'▶ Học hôm nay'}</span><small>${all?'Đã xong':'còn '+min+' phút'}</small></button>
+  <div class="n9l"><button class="n9d${all?' ok':''}" data-a="n9Go" data-g="path"><span>${all?mo?'✓ Xong phần cần học':'✓ Lộ trình hôm nay':'▶ Học hôm nay'}</span><small>${all?mo?'học thêm ›':'Đã xong':(S.set.lpShort?'còn ':'cần học ')+min+' phút'}</small></button>
   <button class="n9h1${cu==='home'?' cu':''}"${cu==='home'?' aria-current="page"':''} data-a="n9Go" data-g="home"><span class="n9k" style="--c:#4c8bf5">${icon8('house',30)}</span>Trang đầu</button>
   <div class="n9z">Cần học, theo thứ tự</div>${n9G(1).map(([id,t,d,s],i)=>`<button class="n9r${id===cu?' cu':''}"${id===cu?' aria-current="page"':''} data-a="n9Go" data-g="${id}"><i>${i<5?i+1:'🎯'}</i><span>${t}<small>${d}</small></span>${s?`<em class="${s[0]==='!'?'hot':''}">${s.replace('!','')}</em>`:''}</button>`).join('')}
   <div class="n9z">Mở rộng, rảnh mới học</div>${G.filter(g=>!g.o).map(gr).join('')}<div class="n9z">Khác</div>${G.filter(g=>g.o).map(gr).join('')}</div>`;
@@ -8475,8 +8477,9 @@ const sm13=s=>({kn:(r=>r?'đang làm dở':(x=>x&&x.ss===2?'nói một chuyện 
 /* ---------- Trang đầu: khối Cần học ---------- */
 /* bản 60 phút: năm bước đầu là phần cần học, còn lại là học thêm */
 const rq13=L=>S.set.lpShort?L:L.filter(x=>/^(test|kn|pat|pron|ear|dict)$/.test(x.s.id)),lf13=L=>L.filter(x=>!x.done).reduce((a,x)=>a+x.s.min,0);
+n9Q=rq13;
 {const _l=lpHomeCard;lpHomeCard=function(){_l();const c=document.getElementById('lpHome');if(!c)return;c.classList.add('keep','cn13');
-  const A=lpState(),L=rq13(A),X=A.filter(x=>!L.includes(x)),i=L.findIndex(x=>!x.done),all=i<0,xn=X.find(x=>!x.done),min=lf13(L),T=L.length===1&&L[0].s.id==='test',kn=!!lpPeek().kn,run=!all&&L[i].s.id==='kn'&&run_10(),n5=Math.min(5,need9().length),end=S.q5.length>=10,l=(S.lv||[]).slice(-1)[0],due=lpNeedTest(),od=S.q9&&S.q9.d===today()&&S.q9.i>0&&!S.q9.end?S.q9.k:'',left=l?Math.max(0,14-(today()-l.d)):0;
+  const A=lpState(),L=rq13(A),X=A.filter(x=>!L.includes(x)),i=L.findIndex(x=>!x.done),all=i<0,xn=X.find(x=>!x.done),min=lf13(L),T=L.length===1&&L[0].s.id==='test',kn=!!lpPeek().kn||L[0].done&&!L[0].sk,run=!all&&L[i].s.id==='kn'&&run_10(),n5=Math.min(5,need9().length),end=S.q5.length>=10,l=(S.lv||[]).slice(-1)[0],due=lpNeedTest(),od=S.q9&&S.q9.d===today()&&S.q9.i>0&&!S.q9.end?S.q9.k:'',left=l?Math.max(0,14-(today()-l.d)):0;
   const row=(x,j,cu)=>`<li class="${x.done?'ok':cu?'cu':S.set.lpStrict&&!x.open?'lk':''}"><button data-a="lpGo" data-g="${x.s.go}"><i>${x.sk?'⏭':x.done?'✓':j+1}</i><span class="ic">${ic13(IS13[x.s.id]||'star',36)}</span><span><b>${esc(x.s.t)}</b><small>${x.sk?'Đã bỏ qua hôm nay':x.done?'Đã xong':[x.s.min+' phút',sm13(x.s)].filter(Boolean).join(', ')}</small></span></button></li>`;
   c.innerHTML=`<div class="hd13"><b>${all?'Xong phần cần học hôm nay!':T?'Hôm nay làm bài kiểm tra':'Cần học hôm nay'}</b><span>${all?'🏆':min+' phút'}</span></div>
   <ol class="st13">${L.map((x,j)=>row(x,j,j===i)).join('')}</ol>
@@ -8488,7 +8491,7 @@ const rq13=L=>S.set.lpShort?L:L.filter(x=>/^(test|kn|pat|pron|ear|dict)$/.test(x
 /* ---------- Trang đầu: khối Mở rộng ---------- */
 kt9=function(){const h=document.getElementById('v-home');if(!h)return;let c=document.getElementById('ktHome');if(!c){c=document.createElement('div');c.id='ktHome';c.className='keep';const a=document.getElementById('lpHome');if(a)a.after(c);else h.appendChild(c)}
   c.innerHTML=`<div class="mr13"><b>Mở rộng</b><span>rảnh mới học, chọn phần nào trước cũng được</span></div><div class="kt9">${EX13.map(x=>`<button class="kb9 x13-${x[0]}" data-a="n9Go" data-g="${x[0]}">${ic13(x[1],38)}<b>${x[2]}</b><small>${esc(x[3]())}</small></button>`).join('')}</div>`};
-{const _h=home8;home8=function(){_h();const w=document.getElementById('weakTxt'),m=lf13(rq13(lpState()));if(w)w.textContent=m?'Cần học thêm '+m+' phút là đủ':'Đủ phần cần học hôm nay'}}
+{const _h=home8;home8=function(){_h();const w=document.getElementById('weakTxt'),h=document.querySelector('#v-home h1'),m=lf13(rq13(lpState()));if(h)h.textContent=S.set.lpShort?'Mỗi ngày 10 phút, nói tiếng Anh tự tin hơn':'Mỗi ngày một ít, nói tiếng Anh tự tin hơn';if(w)w.textContent=m?'Cần học thêm '+m+' phút là đủ':'Đủ phần cần học hôm nay'}}
 {const _r=lpRefresh;lpRefresh=function(){_r();if(curView==='home')home8()}}
 
 /* ---------- Trang lộ trình ---------- */
