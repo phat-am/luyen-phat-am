@@ -365,7 +365,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.w)S=JSON.parse(JSON.stringify(DEF));
 S.set=Object.assign({},DEF.set,S.set||{});S.pairs=S.pairs||{r:0,n:0};S.days=S.days||{};
 const SILMS=()=>Math.round((S.set.sil||1)*1000),silTxt=()=>String(S.set.sil||1).replace('.',',')+' giây';
-let SV14=null;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(SV14)SV14()};
+let SV14=null,PV14=null,LW14=null;const save=()=>{if(PV14)PV14();try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);LW14=j}catch(e){}if(SV14)SV14()};
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5)};
 function bump(){const t=today();S.days[t]=(S.days[t]||0)+1}
 function streak(){let t=today(),n=0;if(!S.days[t])t--;while(S.days[t]){n++;t--}return n}
@@ -8594,7 +8594,10 @@ function nw15(){const h=document.getElementById('v-home');if(!h)return;let n=doc
 const YK14='phatam_sy',BK14='phatam_sb',FN14='tien-do-phat-am.txt',AP14='https://api.github.com';
 let Y14=null,B14={},SB14=0,ST14='',TM14=0,LS14=0,QR14S=false;
 try{Y14=JSON.parse(localStorage.getItem(YK14))||null}catch(e){}try{B14=JSON.parse(localStorage.getItem(BK14))||{}}catch(e){}
-const ys14=()=>{try{Y14?localStorage.setItem(YK14,JSON.stringify(Y14)):localStorage.removeItem(YK14)}catch(e){}},bs14=()=>{try{Y14?localStorage.setItem(BK14,JSON.stringify(B14)):localStorage.removeItem(BK14)}catch(e){try{localStorage.setItem(BK14,JSON.stringify({sn:B14.sn}))}catch(x){}}};
+/* LW14, YR14, BR14: nguyên văn những gì thẻ này biết đang nằm trong bộ nhớ của máy. Khác đi tức là app đang mở ở thẻ khác và thẻ đó vừa ghi */
+let YR14=null,BR14=null;const gl14=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+YR14=gl14(YK14);BR14=gl14(BK14);if(LW14===null)LW14=gl14(KEY);
+const ys14=()=>{try{Y14?localStorage.setItem(YK14,JSON.stringify(Y14)):localStorage.removeItem(YK14)}catch(e){}YR14=gl14(YK14)},bs14=()=>{try{Y14?localStorage.setItem(BK14,JSON.stringify(B14)):localStorage.removeItem(BK14)}catch(e){try{localStorage.setItem(BK14,JSON.stringify({sn:B14.sn}))}catch(x){}}BR14=gl14(BK14)};
 
 /* ---------- Gộp hai bản tiến độ ---------- */
 const cj14=x=>{if(Array.isArray(x))return '['+x.map(v=>cj14(v===undefined?null:v)).join()+']';if(x&&typeof x==='object')return '{'+Object.keys(x).filter(k=>x[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj14(x[k])).join()+'}';return JSON.stringify(x===undefined?null:x)};
@@ -8615,6 +8618,17 @@ function ar14(b,l,r,P,C){const m=a=>{const M=new Map();a.forEach(e=>M.set(id14(e
 function fx14(M,l,r){const d=s=>{const x=(s.lv||[]).slice(-1)[0];return x?x.d:0};if(M.lv&&M.lv.length&&d(l)!==d(r))M.lvN=d(l)>d(r)?l.lvN:r.lvN;return M}
 const big14=(l,r)=>Object.keys(l.days||{}).length>=Object.keys(r.days||{}).length?'l':'r';
 
+/* ---------- App mở ở hai thẻ trên một máy ---------- */
+/* chép m vào t mà giữ nguyên các đối tượng bài học đang dùng */
+function ip14(t,m){Object.keys(t).forEach(k=>{if(!(k in m))delete t[k]});Object.keys(m).forEach(k=>{const a=t[k],b=m[k];if(ob14(a)&&ob14(b))ip14(a,b);else if(Array.isArray(a)&&Array.isArray(b)){if(cj14(a)!==cj14(b))a.splice(0,a.length,...b)}else t[k]=b})}
+const ot14=()=>{const v=gl14(KEY);return v&&v!==LW14?v:null};
+function gt14(v){let R,B;try{R=JSON.parse(v);B=LW14?JSON.parse(LW14):{}}catch(e){}if(ob14(R)){ip14(S,mg14(ob14(B)?B:{},JSON.parse(JSON.stringify(S)),R,[],{side:'l'}));try{vMy().forEach(vReg)}catch(e){}}LW14=v}
+function rl14(f){const y=gl14(YK14),b=gl14(BK14);if(SB14&&!f||y===YR14&&b===BR14)return;try{const a=Y14&&Y14.at||0,g=Y14&&Y14.g,n=JSON.parse(y||'null');if(n&&n.g===g)n.at=Math.max(n.at||0,a);Y14=n;B14=JSON.parse(b||'{}')||{};if(!n)ST14=''}catch(e){}YR14=y;BR14=b}
+/* trước khi ghi: thẻ khác vừa ghi thì gộp vào đã, không đè lên */
+PV14=()=>{const v=ot14();if(v){rl14();gt14(v)}};
+function vs14(){const o=()=>!!(Y14&&Y14.g),a=o();rl14();const v=ot14();let d=a!==o();if(v){const b=cj14(S);gt14(v);d=d||cj14(S)!==b}if(d&&idle14()){try{applySimple()}catch(e){}const y=scrollY;try{show(curView)}catch(e){}window.scrollTo(0,y)}}
+let VT14=0,RT14=0;if(!inFrame)window.addEventListener('storage',e=>{if(e.key===KEY||e.key===YK14||e.key===BK14){clearTimeout(VT14);VT14=setTimeout(vs14,60)}});
+
 /* ---------- Nén và mã hóa ---------- */
 const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)},u64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),bu14=u=>b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),ub14=s=>u64(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));
 const zs14=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T('gzip'))).arrayBuffer()),ky14=k=>crypto.subtle.importKey('raw',ub14(k),'AES-GCM',false,['encrypt','decrypt']);
@@ -8627,23 +8641,30 @@ const ER14={401:'Mã GitHub đã hết hạn hoặc bị xóa. Chị tạo mã m
 const dn14=()=>/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Android/i.test(navigator.userAgent)?(/Mobile/.test(navigator.userAgent)?'Điện thoại':'Máy tính bảng'):'Máy tính';
 /* đang làm bài thì chỉ gửi, chưa thay tiến độ đang mở */
 const idle14=()=>!job&&!X10&&!R12&&!H11&&!MT11&&(/^(home|path|prog|sy|ach|sounds)$/.test(curView)||curView==='kn');
-function use14(M){const k={mic:S.mic,mnu:S.mnu,q9:S.q9,syX:S.syX},vn=S.set.vn,mn=S.set.mn,nk=(S.kn||{}).nk,n=JSON.parse(JSON.stringify(M));Object.keys(k).forEach(x=>{if(k[x]!==undefined)n[x]=k[x]});n.set=Object.assign({},DEF.set,n.set||{});if(vn!==undefined)n.set.vn=vn;if(mn!==undefined)n.set.mn=mn;n.days=n.days||{};n.pairs=n.pairs||{r:0,n:0};if(n.kn&&nk)n.kn.nk=nk;S=n;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{vMy().forEach(vReg)}catch(e){}
+function use14(M){const k={mic:S.mic,mnu:S.mnu,q9:S.q9,syX:S.syX},vn=S.set.vn,mn=S.set.mn,nk=(S.kn||{}).nk,n=JSON.parse(JSON.stringify(M));Object.keys(k).forEach(x=>{if(k[x]!==undefined)n[x]=k[x]});n.set=Object.assign({},DEF.set,n.set||{});if(vn!==undefined)n.set.vn=vn;if(mn!==undefined)n.set.mn=mn;n.days=n.days||{};n.pairs=n.pairs||{r:0,n:0};if(n.kn&&nk)n.kn.nk=nk;S=n;try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);LW14=j}catch(e){}try{vMy().forEach(vReg)}catch(e){}
   try{applySimple()}catch(e){}if(curView!=='sy'){const y=scrollY;try{show(curView)}catch(e){}window.scrollTo(0,y)}else if(n9wide())n9Draw()}
 /* một lượt đồng bộ */
-async function go14(force){if(!Y14||!Y14.g||inFrame)return false;if(SB14){SB14=2;return false}if(navigator.onLine===false){ST14='net';ry14();return false}SB14=1;ry14();let ok=false;
-  try{for(let turn=0;turn<3;turn++){SB14=1;const L=strip14(S),dirty=!B14.sn||cj14(L)!==cj14(B14.sn),r=await gh14('GET','/gists/'+Y14.g,null,!dirty&&!force&&Y14.e?{'If-None-Match':Y14.e}:{});
+async function go14(force){if(!Y14||!Y14.g||inFrame)return false;if(SB14){SB14=2;return false}if(navigator.onLine===false){ST14='net';ry14();return false}
+  /* mỗi lúc chỉ một thẻ được đồng bộ, thẻ kia chờ */
+  const K=navigator.locks;if(!K||!K.request)return run14(force);SB14=1;let r=null;
+  try{r=await K.request('phatam_sync',force?{}:{ifAvailable:true},async k=>{SB14=0;return k?{v:await run14(force)}:{v:false,w:1}})}catch(e){}
+  if(!r){SB14=0;return run14(force)}if(r.w){SB14=0;clearTimeout(RT14);RT14=setTimeout(()=>go14(),2500)}return r.v}
+async function run14(force){SB14=1;rl14(1);if(!Y14||!Y14.g){SB14=0;ry14();return false}ry14();let ok=false;
+  try{for(let turn=0;turn<3;turn++){SB14=1;const xv=ot14();if(xv)gt14(xv);const L=strip14(S),dirty=!B14.sn||cj14(L)!==cj14(B14.sn),r=await gh14('GET','/gists/'+Y14.g,null,!dirty&&!force&&Y14.e?{'If-None-Match':Y14.e}:{});
     if(r.status!==304){const et=r.headers.get('etag')||'',j=await r.json(),f=(j.files||{})[FN14];if(!f)throw Object.assign(Error('x'),{c:404});let tx=f.content;if(f.truncated)tx=await (await fetch(f.raw_url,{cache:'no-store'})).text();
       const R=await de14(tx);if(B14.pn){if(((R.v||{})[Y14.d]||0)>=B14.pn){Y14.n=B14.pn;B14.sn=B14.ps;B14.b0=B14.pb}delete B14.pn;delete B14.ps;delete B14.pb}const first=!B14.sn,lost=((R.v||{})[Y14.d]||0)<(Y14.n||0),b=first?undefined:lost?(B14.b0||{}):B14.sn,M=fx14(mg14(b,L,R.S,[],{first,side:first?big14(L,R.S):(Y14.at||0)>=(R.at||0)?'l':'r'}),L,R.S),cm=cj14(M),diffL=cm!==cj14(L),need=cm!==cj14(R.S)||!(R.dv||{})[Y14.d];
-      let ap=!diffL;if(diffL&&cj14(strip14(S))===cj14(L)&&idle14()){use14(M);ap=true}
-      if(need){const n=(Y14.n||0)+1,O={v:Object.assign({},R.v,{[Y14.d]:n}),at:Math.max(Y14.at||0,R.at||0),dv:Object.assign({},R.dv,{[Y14.d]:{n:Y14.nm,t:Date.now()}}),S:M};B14.pn=n;B14.ps=ap?M:L;B14.pb=R.S;bs14();await gh14('PATCH','/gists/'+Y14.g,{files:{[FN14]:{content:await en14(O)}}});Y14.n=n;Y14.dv=O.dv;Y14.e='';LS14=Date.now();B14.b0=R.S;B14.sn=B14.ps;delete B14.pn;delete B14.ps;delete B14.pb}
+      let ap=!diffL;if(diffL&&!ot14()&&cj14(strip14(S))===cj14(L)&&idle14()){use14(M);ap=true}
+      if(need){const n=Math.max(Y14.n||0,(R.v||{})[Y14.d]||0)+1,O={v:Object.assign({},R.v,{[Y14.d]:n}),at:Math.max(Y14.at||0,R.at||0),dv:Object.assign({},R.dv,{[Y14.d]:{n:Y14.nm,t:Date.now()}}),S:M};B14.pn=n;B14.ps=ap?M:L;B14.pb=R.S;bs14();await gh14('PATCH','/gists/'+Y14.g,{files:{[FN14]:{content:await en14(O)}}});Y14.n=n;Y14.dv=O.dv;Y14.e='';LS14=Date.now();B14.b0=R.S;B14.sn=B14.ps;delete B14.pn;delete B14.ps;delete B14.pb}
       else{Y14.dv=R.dv;Y14.e=ap?et:'';if(ap){B14.b0=R.S;B14.sn=M}}
       Y14.w=!ap}
     ok=true;Y14.ls=Date.now();ST14='';if(SB14!==2)break}
-  }catch(e){ST14=e&&e.c||'x'}SB14=0;ys14();bs14();ry14();return ok}
+  }catch(e){ST14=e&&e.c||'x'}SB14=0;
+  if(YR14&&!gl14(YK14)){Y14=null;B14={};ST14='';YR14=BR14=null;ry14();return false}/* vừa bấm Ngắt ở thẻ khác */
+  ys14();bs14();ry14();return ok}
 /* có thay đổi thì vài giây sau gửi đi; mở lại app thì lấy về */
-let SG14='',TL14=0;function SVH(){if(!Y14)return;Y14.at=Date.now();const t=S.time;S.time=0;let g='';try{g=JSON.stringify(S)}finally{S.time=t}const only=g===SG14;SG14=g;if(only){if(!TM14&&!TL14)TL14=setTimeout(()=>{TL14=0;if(!TM14){ys14();go14()}},120000);return}if(!TM14)TM14=setTimeout(()=>{TM14=0;ys14();go14()},Math.max(4000,LS14+25000-Date.now()))}
+let SG14='',TL14=0;function SVH(){if(!Y14)return;Y14.at=Date.now();const t=S.time;S.time=0;let g='';try{g=JSON.stringify(S)}finally{S.time=t}const only=g===SG14;SG14=g;if(only){if(!TM14&&!TL14)TL14=setTimeout(()=>{TL14=0;if(!TM14){rl14();if(Y14){ys14();go14()}}},120000);return}if(!TM14)TM14=setTimeout(()=>{TM14=0;rl14();if(Y14){ys14();go14()}},Math.max(4000,LS14+25000-Date.now()))}
 SV14=SVH;
-if(!inFrame){document.addEventListener('visibilitychange',()=>{if(!Y14)return;if(document.hidden){ys14();if(B14.sn&&cj14(strip14(S))!==cj14(B14.sn)){clearTimeout(TM14);TM14=0;go14()}}else go14()});window.addEventListener('online',()=>go14());window.addEventListener('pageshow',e=>{if(e.persisted)go14()});setInterval(()=>{if(Y14&&!document.hidden&&Date.now()-(Y14.ls||0)>90000)go14()},30000)}
+if(!inFrame){document.addEventListener('visibilitychange',()=>{if(document.hidden)rl14();else vs14();if(!Y14)return;if(document.hidden){ys14();if(B14.sn&&cj14(strip14(S))!==cj14(B14.sn)){clearTimeout(TM14);TM14=0;go14()}}else go14()});window.addEventListener('online',()=>go14());window.addEventListener('pageshow',e=>{if(e.persisted)go14()});setInterval(()=>{if(Y14&&!document.hidden&&Date.now()-(Y14.ls||0)>90000)go14()},30000)}
 {const _s=show;show=function(v){_s(v);if(v==='sy')rSy14();if(Y14&&Y14.w&&v==='home'&&!SB14)setTimeout(()=>{if(idle14())go14()},400)}}
 
 /* ---------- Nối máy ---------- */
